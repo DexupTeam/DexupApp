@@ -200,7 +200,7 @@
   "releaseDate": "2025/08/01"
  },
  {
-  "id": "ja_japanese_black_bolt",
+  "id": "ja_black_bolt",
   "code": "SV11B",
   "name": "Japanese Black Bolt",
   "era": "Scarlet & Violet",
@@ -210,7 +210,7 @@
   "releaseDate": "2025/06/06"
  },
  {
-  "id": "ja_japanese_white_flare",
+  "id": "ja_white_flare",
   "code": "SV11W",
   "name": "Japanese White Flare",
   "era": "Scarlet & Violet",
