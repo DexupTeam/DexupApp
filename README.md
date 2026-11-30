@@ -4,7 +4,7 @@
 
 > Application web progressive (PWA) pour suivre sa collection de cartes Pokémon — React + Vite + Supabase.
 
-En ligne : [dexup.netlify.app](https://dexup.netlify.app) · Organisation : [DexupTeam](https://github.com/DexupTeam) · Site de présentation : [dexup-site.netlify.app](https://dexup-site.netlify.app) ([code](https://github.com/DexupTeam/Dexup-Website))
+En ligne : [app.dexup.fr](https://app.dexup.fr) · Organisation : [DexupTeam](https://github.com/DexupTeam) · Site de présentation : [dexup-site.netlify.app](https://dexup-site.netlify.app) ([code](https://github.com/DexupTeam/Dexup-Website))
 
 ---
 
@@ -350,6 +350,8 @@ npm run build
 En développement, ajouter `?guest=1` à l'adresse (avant le `#`) ouvre l'app sans connexion, avec des données locales.
 
 Le déploiement se fait par Netlify à chaque push sur `main` (commande `npm run build`, dossier `dist`).
+
+L’app est servie sur [app.dexup.fr](https://app.dexup.fr). L’ancienne adresse `dexup.netlify.app` y redirige (`netlify.toml`). Dans Supabase (Authentication → URL Configuration), `https://app.dexup.fr` doit être la *Site URL* et `https://app.dexup.fr/` figurer dans les *Redirect URLs* (lien « mot de passe oublié »).
 
 ---
 
