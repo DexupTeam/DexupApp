@@ -379,7 +379,9 @@ Dans Xcode : cible **App** → *Signing & Capabilities* → choisir son équipe,
 
 ## Auteur
 
-Fait avec ❤️ par **Paul Guttin** 
+Fait avec ❤️ par **Paul Guttin**
+
+Contact : [team@dexup.fr](mailto:team@dexup.fr)
 
 ---
 
