@@ -262,6 +262,8 @@ create policy "own data only"
 
 Dans **Authentication → Settings** : désactiver "Confirm email" pour une inscription immédiate.
 
+Dans **Authentication → URL Configuration** : mettre `https://app.dexup.fr` en « Site URL » et ajouter `https://app.dexup.fr/**` aux « Redirect URLs » (lien « mot de passe oublié »).
+
 **Table partagée** (actualités + conventions — accessible à tous) :
 
 ```sql
@@ -351,7 +353,7 @@ En développement, ajouter `?guest=1` à l'adresse (avant le `#`) ouvre l'app sa
 
 Le déploiement se fait par Netlify à chaque push sur `main` (commande `npm run build`, dossier `dist`).
 
-L’app est servie sur [app.dexup.fr](https://app.dexup.fr). L’ancienne adresse `dexup.netlify.app` y redirige (`netlify.toml`). Dans Supabase (Authentication → URL Configuration), `https://app.dexup.fr` doit être la *Site URL* et `https://app.dexup.fr/` figurer dans les *Redirect URLs* (lien « mot de passe oublié »).
+L'app est servie sur [app.dexup.fr](https://app.dexup.fr). L'ancienne adresse `dexup.netlify.app` reste en ligne et renvoie vers la nouvelle depuis l'app elle-même (`src/lib/origin.js`) ; ne pas la remplacer par une redirection Netlify, que les apps déjà installées ne recevraient pas.
 
 ---
 

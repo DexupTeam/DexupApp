@@ -5,20 +5,6 @@
 [functions]
   node_bundler = "esbuild"
 
-# Ancienne adresse → app.dexup.fr. L'ordre compte : sw.js d'abord (un service worker ne peut pas être
-# mis à jour à travers une redirection, voir public/sw-retire.js).
-[[redirects]]
-  from = "https://dexup.netlify.app/sw.js"
-  to = "/sw-retire.js"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "https://dexup.netlify.app/*"
-  to = "https://app.dexup.fr/:splat"
-  status = 301
-  force = true
-
 [[headers]]
   for = "/*"
   [headers.values]

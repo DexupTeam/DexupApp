@@ -2,6 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App';
+import Moved from './components/Moved';
+import { MOVED_TO } from './lib/origin';
 
 // Sur mobile, le clavier réduit la zone visible sans redimensionner la page : on l'expose au CSS.
 const viewport = window.visualViewport;
@@ -26,8 +28,16 @@ if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
   });
 }
 
-createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Ancienne adresse : un onglet du navigateur part directement à la nouvelle ; une app installée sur
+// l'écran d'accueil explique comment la réinstaller (la redirection l'ouvrirait hors de l'app).
+const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+if (MOVED_TO && !installed) {
+  window.location.replace(MOVED_TO);
+} else {
+  createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      {MOVED_TO ? <Moved to={MOVED_TO} /> : <App />}
+    </React.StrictMode>
+  );
+}
