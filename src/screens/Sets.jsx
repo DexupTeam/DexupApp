@@ -88,7 +88,7 @@ export default function Sets() {
 
       <div key={mode} className="view-swap">
       {mode === 'list' ? (
-        <div className="stack">
+        <div className="stack lazy-rows">
           {shown.map((s) => {
             const n = counts[s.id] || 0;
             return (
@@ -111,7 +111,7 @@ export default function Sets() {
           })}
         </div>
       ) : (
-        <div className="set-grid">
+        <div className="set-grid lazy-rows">
           {shown.map((s) => {
             const n = counts[s.id] || 0;
             return (
