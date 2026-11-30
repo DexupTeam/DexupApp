@@ -1,4 +1,5 @@
 import { getSharedIfFresh, setShared } from '../utils/sharedCache';
+import { API_ORIGIN } from './origin';
 
 const NEWS_KEY = 'news_articles';
 
@@ -10,7 +11,7 @@ async function fetchWithTimeout(url, ms = 10000) {
 
 // RSS relayé par la fonction Netlify (le navigateur ne peut pas lire ces flux directement).
 async function loadFromFeed() {
-  const res = await fetchWithTimeout('/.netlify/functions/fetch-news');
+  const res = await fetchWithTimeout(`${API_ORIGIN}/.netlify/functions/fetch-news`);
   if (!res.ok) throw new Error(`netlify_${res.status}`);
   const text = await res.text();
   if (!text.includes('<item')) throw new Error('not_rss');

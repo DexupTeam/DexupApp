@@ -7,9 +7,12 @@
     "prices": "node scripts/update-product-prices.mjs --report",
     "prebuild": "node scripts/update-product-prices.mjs",
     "build": "vite build",
+    "ios": "IOS=1 vite build && cap sync ios",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@supabase/supabase-js": "^2.104.0",
     "@techstark/opencv-js": "^4.10.0-release.1",
     "onnxruntime-web": "^1.20.1",
@@ -20,6 +23,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@vitejs/plugin-react": "^4.4.1",
     "vite": "^6.3.4",
     "vite-plugin-pwa": "^0.21.1"

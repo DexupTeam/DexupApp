@@ -353,6 +353,19 @@ Le déploiement se fait par Netlify à chaque push sur `main` (commande `npm run
 
 ---
 
+### App iOS (Xcode)
+
+L'app web est emballée avec [Capacitor](https://capacitorjs.com) dans `ios-app/` (Swift Package Manager, sans CocoaPods).
+
+```bash
+npm run ios          # build web (sans service worker) puis copie dans le projet Xcode
+npx cap open ios     # ouvre Xcode
+```
+
+Dans Xcode : cible **App** → *Signing & Capabilities* → choisir son équipe, brancher l'iPhone, puis ▶. Avec un compte Apple gratuit (Personal Team), l'installation expire au bout de 7 jours : relancer ▶ suffit. Les fichiers web sont embarqués : refaire `npm run ios` après chaque modification.
+
+---
+
 ## Pistes
 
 - [ ] Rappels pour les conventions à venir

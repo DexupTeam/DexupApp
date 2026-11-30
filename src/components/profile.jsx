@@ -14,6 +14,7 @@ import { CardName } from '../lib/cardNames';
 import Logo from './Logo';
 import { Empty, Loading, Sheet, Tappable, plural } from './ui';
 import { getFollowers, listProfilesByIds } from '../lib/community';
+import { WEB_ORIGIN } from '../lib/origin';
 
 /** Photo de profil, ou initiale sur fond neutre. */
 export function Avatar({ profile, size = 44 }) {
@@ -47,7 +48,7 @@ export function profileStats(profile) {
 }
 
 /** Lien public d'un profil (l'app est routée par le « # » de l'adresse). */
-export const profileUrl = (profile) => `${window.location.origin}/#/community/${profile.username}`;
+export const profileUrl = (profile) => `${WEB_ORIGIN}/#/community/${profile.username}`;
 
 /** Bouton de partage : feuille de partage du téléphone, sinon copie du lien. */
 export function ShareButton({ profile }) {

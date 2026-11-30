@@ -80,6 +80,14 @@ function ortMemoryCapPlugin() {
 
 const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'));
 
+// Build de l'app iOS (`npm run ios`) : pas de service worker (les fichiers sont déjà dans l'app) et
+// page étendue sous l'encoche, les marges étant gérées par le CSS (env(safe-area-inset-*)).
+const IOS = process.env.IOS === '1';
+const iosViewportPlugin = () => ({
+  name: 'ios-viewport',
+  transformIndexHtml: (html) => html.replace('user-scalable=no', 'user-scalable=no, viewport-fit=cover'),
+});
+
 export default defineConfig({
   // Le fil de travail du scanner importe OpenCV et ONNX Runtime à la demande : format module.
   // « 2.9.0 » s'affiche « 2.9 », « 2.9.1 » en entier : le correctif se voit, le zéro non.
@@ -91,7 +99,9 @@ export default defineConfig({
     react(),
     sqlWasmPlugin(),
     netlifyFunctionsDevPlugin(),
+    IOS && iosViewportPlugin(),
     VitePWA({
+      disable: IOS,
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'logo.svg', 'logo-violet.svg', 'logo-white.svg', 'apple-touch-icon.png'],
       manifest: {

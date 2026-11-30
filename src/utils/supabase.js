@@ -2,6 +2,7 @@
  * Client Supabase + helpers d'authentification email/password.
  */
 import { createClient } from '@supabase/supabase-js';
+import { WEB_ORIGIN } from '../lib/origin';
 
 const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -63,7 +64,7 @@ export async function signIn(email, password) {
 /** Envoie l'email « mot de passe oublié » ; le lien ramène sur l'app pour choisir le nouveau. */
 export async function resetPassword(email) {
   if (!supabase) return { error: { message: 'Supabase non configuré' } };
-  return supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/` });
+  return supabase.auth.resetPasswordForEmail(email, { redirectTo: `${WEB_ORIGIN}/` });
 }
 
 /** Change le mot de passe du compte connecté (après le lien de réinitialisation). */

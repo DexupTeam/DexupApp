@@ -8,9 +8,11 @@
  *    → même origine, pas de CORS, SW ne voit rien.
  */
 
+import { API_ORIGIN } from '../lib/origin';
+
 const IS_DEV = import.meta.env.DEV;
 const DIRECT  = 'https://api.pokemontcg.io/v2';
-const PROXY   = '/.netlify/functions/pokemon-api';
+const PROXY   = `${API_ORIGIN}/.netlify/functions/pokemon-api`;
 
 /**
  * Construit l'URL finale d'une requête API Pokémon TCG.

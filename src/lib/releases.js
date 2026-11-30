@@ -1,6 +1,7 @@
 // Calendrier des sorties : produits TCG français et américains, extensions japonaises.
 // Source : calendrier iCal public de PokéCardex, relayé par la fonction Netlify fetch-releases.
 import { getCachedRaw, setCached } from '../utils/cache';
+import { API_ORIGIN } from './origin';
 
 const KEY = 'releases';
 const MAX_AGE = 6 * 60 * 60 * 1000; // le calendrier bouge peu : 6 h
@@ -49,7 +50,7 @@ export async function loadReleases() {
   const hit = await getCachedRaw(KEY);
   if (hit?.data?.length && Date.now() - hit.ts < MAX_AGE) return hit.data;
   try {
-    const res = await fetch('/.netlify/functions/fetch-releases', { signal: AbortSignal.timeout(10000) });
+    const res = await fetch(`${API_ORIGIN}/.netlify/functions/fetch-releases`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const releases = parseReleases(await res.text());
     if (!releases.length) throw new Error('empty');

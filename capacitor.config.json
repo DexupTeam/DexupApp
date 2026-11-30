@@ -1,0 +1,7 @@
+{
+  "appId": "com.paulguttin.dexup",
+  "appName": "Dexup",
+  "webDir": "dist",
+  "backgroundColor": "#f5f5f5",
+  "ios": { "path": "ios-app" }
+}
