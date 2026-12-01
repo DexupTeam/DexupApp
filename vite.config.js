@@ -122,7 +122,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
         // Le scanner (modèles, OpenCV, moteur WebAssembly, index : ≈ 100 Mo) n'est pas préchargé pour
         // tout le monde : il se télécharge à la première ouverture du scanner, puis reste en cache.
-        globIgnores: ['**/scan/**', '**/assets/worker-*.js', '**/assets/opencv-*.js', '**/assets/ort-*.wasm'],
+        globIgnores: ['**/og.png', '**/scan/**', '**/assets/worker-*.js', '**/assets/opencv-*.js', '**/assets/ort-*.wasm'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === self.location.origin
