@@ -8,6 +8,7 @@
  */
 import { getDb, persistDb } from './db';
 import { supabase, getAuthUserId, SYNC_KEYS } from './supabase';
+import { renameIds } from '../lib/renamedSets';
 
 // ─── Lecture locale ───────────────────────────────────────────────────────────
 export async function readStore(key) {
@@ -15,7 +16,7 @@ export async function readStore(key) {
     const db = await getDb();
     const result = db.exec('SELECT value FROM kv_store WHERE key = ?', [key]);
     if (!result.length || !result[0].values.length) return null;
-    return JSON.parse(result[0].values[0][0]);
+    return renameIds(JSON.parse(result[0].values[0][0]));
   } catch (e) {
     console.warn('[persist] readStore error:', e);
     return null;

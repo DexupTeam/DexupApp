@@ -1,5 +1,7 @@
 // Index de référence du scanner (scripts/scanner/build_index.py) : 122 000 empreintes d'images de
 // cartes anglaises, françaises, japonaises et chinoises (CardCorpus, CC BY 4.0), et la carte Dexup de chacune.
+import { renameId } from '../renamedSets';
+
 let indexPromise = null;
 
 export function loadIndex() {
@@ -28,6 +30,7 @@ export function loadIndex() {
         return r.json();
       }),
     ]);
+    for (const print of meta.prints) print[0] = renameId(print[0]);
     return { ...manifest, vectors, rows: Int32Array.from(meta.rows), prints: meta.prints };
   })().catch((e) => { indexPromise = null; throw e; });
   return indexPromise;

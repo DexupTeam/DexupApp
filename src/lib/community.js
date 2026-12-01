@@ -5,6 +5,7 @@
 // privées de pokecollect_data. En mode invité (développement), une base locale de démonstration
 // remplace Supabase.
 import { supabase } from '../utils/supabase';
+import { renameIds } from './renamedSets';
 
 const TABLE = 'pokecollect_profiles';
 // La liste n'a besoin que des 3 premières cartes de la vitrine (elle peut en compter 9, avec photos).
@@ -23,8 +24,8 @@ const fromRow = (r) => r && ({
   banner: r.banner || null,
   isPublic: r.is_public ?? true,
   settings: { ...DEFAULT_SETTINGS, ...(r.settings || {}) },
-  showcase: r.showcase || [r.s0, r.s1, r.s2].filter(Boolean),
-  collection: r.collection || {},
+  showcase: renameIds(r.showcase || [r.s0, r.s1, r.s2].filter(Boolean)),
+  collection: renameIds(r.collection || {}),
   stats: r.stats || {},
   updatedAt: r.updated_at,
 });
