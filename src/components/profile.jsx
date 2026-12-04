@@ -50,14 +50,12 @@ export function profileStats(profile) {
 /** Lien public d'un profil (l'app est routée par le « # » de l'adresse). */
 export const profileUrl = (profile) => `${WEB_ORIGIN}/#/community/${profile.username}`;
 
-/** Bouton de partage : feuille de partage du téléphone, sinon copie du lien. */
-export function ShareButton({ profile }) {
+/** Partage un lien : feuille de partage du téléphone, sinon copie dans le presse-papiers. */
+export function ShareLinkButton({ url, title, text, label }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const url = profileUrl(profile);
-    const text = `Le classeur Pokémon de ${profile.displayName} sur Dexup`;
     if (navigator.share) {
-      try { await navigator.share({ title: `${profile.displayName} (@${profile.username})`, text, url }); return; } catch (e) {
+      try { await navigator.share({ title, text, url }); return; } catch (e) {
         if (e?.name === 'AbortError') return; // partage annulé par l'utilisateur
       }
     }
@@ -65,12 +63,56 @@ export function ShareButton({ profile }) {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (_) { window.prompt('Lien du profil', url); }
+    } catch (_) { window.prompt(label, url); }
   };
   return (
-    <button className="icon-btn" onClick={share} aria-label={copied ? 'Lien copié' : 'Partager le profil'} title={copied ? 'Lien copié' : 'Partager'}>
+    <button className="icon-btn" onClick={share} aria-label={copied ? 'Lien copié' : label} title={copied ? 'Lien copié' : 'Partager'}>
       {copied ? <Check size={20} /> : <Share2 size={20} />}
     </button>
+  );
+}
+
+export function ShareButton({ profile }) {
+  return (
+    <ShareLinkButton
+      url={profileUrl(profile)} label="Partager le profil"
+      title={`${profile.displayName} (@${profile.username})`}
+      text={`Le classeur Pokémon de ${profile.displayName} sur Dexup`}
+    />
+  );
+}
+
+/** Partage de ma progression dans une extension ; sans profil public, explique quoi faire. */
+export function ShareSetButton({ setId, setName }) {
+  const navigate = useNavigate();
+  const { status, profile } = useProfile();
+  const [help, setHelp] = useState(false);
+  if (status !== 'ready' && status !== 'none') return null;
+  if (profile?.isPublic && profile.settings.collection) {
+    return (
+      <ShareLinkButton
+        url={`${profileUrl(profile)}/extension/${setId}`} label="Partager ma progression"
+        title={`${setName} · ${profile.displayName}`}
+        text={`Où j'en suis dans « ${setName} » sur Dexup`}
+      />
+    );
+  }
+  return (
+    <>
+      <button className="icon-btn" onClick={() => setHelp(true)} aria-label="Partager ma progression" title="Partager">
+        <Share2 size={20} />
+      </button>
+      {help && (
+        <Sheet title="Partager ma progression" onClose={() => setHelp(false)}>
+          <p className="muted small" style={{ marginBottom: 14 }}>
+            Pour qu'un ami voie où tu en es, il te faut un profil public qui montre ta collection.
+          </p>
+          <button className="btn btn-dark btn-block" onClick={() => navigate('/profile')}>
+            {profile ? 'Modifier mon profil' : 'Créer mon profil'}
+          </button>
+        </Sheet>
+      )}
+    </>
   );
 }
 

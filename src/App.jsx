@@ -22,6 +22,7 @@ import Products from './screens/Products';
 import Finance from './screens/Finance';
 import Profile from './screens/Profile';
 import Community, { PublicProfile } from './screens/Community';
+import SharedSet from './screens/SharedSet';
 
 const TABS = [
   { path: '/', label: 'Accueil', Icon: HomeIcon, match: (p) => p === '/' || p.startsWith('/products') },
@@ -117,12 +118,33 @@ function Shell({ session }) {
           <Route path="/profile" element={<Profile email={session.user?.email} />} />
           <Route path="/community" element={<Community />} />
           <Route path="/community/:username" element={<PublicProfile />} />
+          <Route path="/community/:username/extension/:setId" element={<SharedSet />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <TabBar />
       <CardSheet />
     </div>
+  );
+}
+
+// Lien de partage d'une extension : la seule page lisible sans compte.
+const SHARED_LINK = /^#\/community\/[^/?]+\/extension\/[^/?]+\/?(\?.*)?$/;
+const isSharedLink = () => SHARED_LINK.test(window.location.hash);
+
+function SharedPage() {
+  return (
+    <HashRouter>
+      <LanguageProvider>
+        <div className="app">
+          <main className="main">
+            <Routes>
+              <Route path="/community/:username/extension/:setId" element={<SharedSet />} />
+            </Routes>
+          </main>
+        </div>
+      </LanguageProvider>
+    </HashRouter>
   );
 }
 
@@ -134,6 +156,13 @@ export default function App() {
   const [session, setSession] = useState(guestMode ? GUEST : undefined); // undefined = en cours de vérification
   // Ouverte depuis le lien « mot de passe oublié » : on demande d'abord le nouveau mot de passe.
   const [recovering, setRecovering] = useState(recoveryLink);
+  const [shared, setShared] = useState(isSharedLink);
+
+  useEffect(() => {
+    const sync = () => setShared(isSharedLink());
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
 
   useEffect(() => {
     if (guestMode) return undefined;
@@ -157,7 +186,7 @@ export default function App() {
   }, [userId]);
 
   if (session === undefined) return null;
-  if (!session) return <Auth />;
+  if (!session) return shared ? <SharedPage /> : <Auth />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
   if (localReady !== userId) {
     // Même écran que le lancement : il s'efface ensuite avec l'animation habituelle.

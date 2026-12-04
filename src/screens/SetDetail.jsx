@@ -7,6 +7,7 @@ import { getLocalizedSetName } from '../utils/setNames';
 import { loadSetCards, useSets } from '../lib/tcg';
 import { CARDCORPUS_URL, CHINA_SERIES, isJapanSet } from '../lib/extraCards';
 import { CardsView, OWNERSHIP_FILTERS, filterByOwnership } from '../components/cards';
+import { ShareSetButton } from '../components/profile';
 import { Empty, Loading, Page, Progress, Segmented, StarButton, TopBar, ViewToggle, pct, plural, usePersistedState } from '../components/ui';
 
 export default function SetDetail() {
@@ -37,6 +38,7 @@ export default function SetDetail() {
   return (
     <Page>
       <TopBar title={title} back="/sets">
+        {set && <ShareSetButton setId={set.id} setName={title} />}
         {set && <StarButton on={!!favSets[set.id]} onClick={() => toggleFavSet(set)} />}
       </TopBar>
 
