@@ -79,7 +79,7 @@ export function Confirm({ title, message, confirmLabel = 'Confirmer', onConfirm,
   );
 }
 
-export function TopBar({ title, back, children, sub }) {
+export function TopBar({ title, back, lead, children, sub }) {
   const navigate = useNavigate();
   return (
     <header className="topbar">
@@ -92,7 +92,8 @@ export function TopBar({ title, back, children, sub }) {
           <ChevronLeft size={22} />
         </button>
       )}
-      <h1 className={`h1 clamp1${back || sub ? ' topbar-sub' : ''}`}>{title}</h1>
+      {lead}
+      <h1 className={`h1 clamp1${back || lead || sub ? ' topbar-sub' : ''}`}>{title}</h1>
       {children}
     </header>
   );

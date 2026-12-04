@@ -4,6 +4,9 @@ import './styles.css';
 import App from './App';
 import Moved from './components/Moved';
 import { MOVED_TO } from './lib/origin';
+import { installImageFallback } from './lib/imageFallback';
+
+installImageFallback();
 
 // Sur mobile, le clavier réduit la zone visible sans redimensionner la page : on l'expose au CSS.
 const viewport = window.visualViewport;

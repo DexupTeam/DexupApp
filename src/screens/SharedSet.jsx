@@ -91,7 +91,11 @@ export default function SharedSet() {
 
   return (
     <Page>
-      <TopBar title={title} back={collection ? `/community/${username}` : undefined}>
+      <TopBar
+        title={title} back={collection ? `/community/${username}` : undefined}
+        // Visiteur sans compte : pas de menu, le logo ramène à l'accueil.
+        lead={collection ? null : <a className="icon-btn" href="#/" aria-label="Accueil Dexup" title="Accueil"><Logo size={24} /></a>}
+      >
         {owned && cards.length > 0 && (
           <ShareLinkButton
             url={sharedSetUrl(profile, setId)} label="Partager cette progression"
