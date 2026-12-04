@@ -49,7 +49,7 @@ function Switch({ label, hint, checked, onChange, disabled }) {
 }
 
 // ─── Création du profil ──────────────────────────────────────────────────────
-function CreateProfile({ email }) {
+export function CreateProfile({ email }) {
   const { save } = useProfile();
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
@@ -71,14 +71,8 @@ function CreateProfile({ email }) {
   };
 
   return (
-    <div className="card card-pad stack" style={{ gap: 12 }}>
-      <div className="row" style={{ gap: 12 }}>
-        <Users size={22} />
-        <div>
-          <b>Crée ton profil</b>
-          <p className="small muted">Montre ton classeur à la communauté et découvre celui des autres.</p>
-        </div>
-      </div>
+    <div className="stack" style={{ gap: 12 }}>
+      <p className="small muted">Choisis ton pseudo pour montrer ton classeur à la communauté.</p>
       <label className="stack" style={{ gap: 6 }}>
         <span className="label" style={{ margin: 0 }}>Nom affiché</span>
         <input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={40} placeholder="Ex : Paul" />
@@ -410,7 +404,8 @@ export default function Profile({ email }) {
           <button className="btn btn-dark" onClick={reload}>Réessayer</button>
         </Empty>
       )}
-      {status === 'none' && <CreateProfile email={email} />}
+      {/* Sans profil, on n'arrive ici qu'en mode invité : un compte le crée avant d'entrer (RequireProfile). */}
+      {status === 'none' && <div className="card card-pad"><CreateProfile email={email} /></div>}
 
       {status === 'ready' && profile && (
         <>
@@ -465,7 +460,7 @@ export default function Profile({ email }) {
       {sheet === 'delete' && (
         <Confirm
           title="Supprimer ton profil ?"
-          message="Ton profil public, ta photo, ta bannière et tes cartes mises en avant seront supprimés. Ta collection, elle, reste intacte."
+          message="Ton profil public, ta photo, ta bannière et tes cartes mises en avant seront supprimés. Ta collection, elle, reste intacte. Il faudra en recréer un pour continuer à utiliser Dexup."
           confirmLabel="Supprimer" onConfirm={remove} onClose={() => setSheet(null)}
         />
       )}

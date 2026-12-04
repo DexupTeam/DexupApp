@@ -23,6 +23,7 @@ import Finance from './screens/Finance';
 import Profile from './screens/Profile';
 import Community, { PublicProfile } from './screens/Community';
 import SharedSet from './screens/SharedSet';
+import RequireProfile from './components/Onboarding';
 
 const TABS = [
   { path: '/', label: 'Accueil', Icon: HomeIcon, match: (p) => p === '/' || p.startsWith('/products') },
@@ -199,7 +200,9 @@ export default function App() {
         <CollectionProvider key={userId}>
           <Splash />
           <ProfileProvider userId={session.user.id} guest={guestMode}>
-            <Shell session={session} />
+            <RequireProfile email={session.user.email}>
+              <Shell session={session} />
+            </RequireProfile>
           </ProfileProvider>
         </CollectionProvider>
       </LanguageProvider>

@@ -106,6 +106,7 @@ En ligne : [app.dexup.fr](https://app.dexup.fr) · Organisation : [DexupTeam](ht
 ### Compte et synchronisation
 
 - Inscription / connexion par email + mot de passe (Supabase Auth) ; l'app est privée, sauf les liens de progression partagés
+- Après l'inscription, **le profil (pseudo) est obligatoire** avant d'accéder à l'app, comptes existants sans profil compris
 - Collection, favoris, listes et produits possédés **synchronisés sur Supabase**, lisibles hors ligne grâce à la base locale
 - « Forcer la synchronisation » dans « Mon compte »
 
