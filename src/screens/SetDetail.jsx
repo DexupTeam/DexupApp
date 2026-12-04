@@ -4,11 +4,43 @@ import { WifiOff } from '../components/icons';
 import { useCollection } from '../store/collection';
 import { useLang } from '../utils/LanguageContext.jsx';
 import { getLocalizedSetName } from '../utils/setNames';
-import { loadSetCards, useSets } from '../lib/tcg';
+import { formatEuro, loadSetCards, useSets } from '../lib/tcg';
+import { useWallet } from '../lib/prices';
 import { CARDCORPUS_URL, CHINA_SERIES, isJapanSet } from '../lib/extraCards';
 import { CardsView, OWNERSHIP_FILTERS, filterByOwnership } from '../components/cards';
 import { ShareSetButton } from '../components/profile';
 import { Empty, Loading, Page, Progress, Segmented, StarButton, TopBar, ViewToggle, pct, plural, usePersistedState } from '../components/ui';
+
+const NO_PRICES = {};
+
+/** Coût du set (une carte de chaque numéro, au prix tendance Cardmarket) : total, possédé, restant. */
+function SetPrice({ cards, owned, wallet }) {
+  if (!wallet) return <p className="small muted" style={{ marginTop: 12 }}>Calcul des prix…</p>;
+  const sum = (list) => list.reduce((total, c) => total + (wallet.values[c.id] ?? 0), 0);
+  const missing = sum(cards.filter((c) => !owned[c.id]));
+  const total = sum(cards);
+  const unpriced = cards.length - wallet.priced;
+  if (!wallet.pending && !wallet.priced) {
+    return <p className="small muted" style={{ marginTop: 12 }} role="status">Aucun prix disponible pour le moment, réessaie plus tard.</p>;
+  }
+  const rows = [['Set complet', total], ['Ce que tu as', total - missing], ['Il te manque', missing]];
+  return (
+    <div style={{ marginTop: 12, borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+      {rows.map(([label, value]) => (
+        <div key={label} className="row" style={{ justifyContent: 'space-between' }}>
+          <span className="small muted">{label}</span>
+          <b style={{ fontFamily: 'var(--mono)', fontSize: 14 }}>{formatEuro(value)}</b>
+        </div>
+      ))}
+      <p className="tiny dim" style={{ marginTop: 8 }} role="status">
+        {wallet.pending > 0
+          ? `Prix en cours… ${plural(wallet.pending, 'carte')} à charger, le total va encore monter.`
+          : unpriced > 0 ? `${plural(unpriced, 'carte')} sans prix, non comptée${unpriced > 1 ? 's' : ''}.` : 'Toutes les cartes ont un prix.'}
+        {' '}Prix tendance Cardmarket, une version par carte (variantes reverse non comptées).
+      </p>
+    </div>
+  );
+}
 
 export default function SetDetail() {
   const { setId } = useParams();
@@ -33,6 +65,13 @@ export default function SetDetail() {
   const { cards, loading, error } = state;
   const ownedCount = useMemo(() => cards.filter((c) => owned[c.id]).length, [cards, owned]);
   const shown = useMemo(() => filterByOwnership(cards, owned, filter), [cards, owned, filter]);
+  // Les prix se chargent carte par carte : seulement à la demande, pour l'extension affichée.
+  const [priceFor, setPriceFor] = useState(null);
+  const showPrices = priceFor === setId && cards.length > 0;
+  const toPrice = useMemo(() => (showPrices ? Object.fromEntries(cards.map((c) => [c.id, 1])) : NO_PRICES), [showPrices, cards]);
+  const wallet = useWallet(toPrice);
+  // Juste après la demande, `wallet` est encore celui d'avant (vide) : on attend le bon.
+  const prices = showPrices && wallet?.total === cards.length ? wallet : null;
   const title = set ? getLocalizedSetName(set.name, lang) : cards[0]?.set?.name ?? setId.toUpperCase();
 
   return (
@@ -60,6 +99,9 @@ export default function SetDetail() {
               <b style={{ color: 'var(--violet-ink)' }}>{pct(ownedCount, cards.length)} %</b>
             </div>
             <Progress value={ownedCount} total={cards.length} />
+            {showPrices
+              ? <SetPrice cards={cards} owned={owned} wallet={prices} />
+              : cards.length > 0 && <button className="link" style={{ marginTop: 12 }} onClick={() => setPriceFor(setId)}>Voir le prix du set</button>}
             {set && <p className="tiny dim" style={{ marginTop: 10 }}>{set.series} · {(set.code || set.id).toUpperCase()} · sortie le {set.releaseDate}</p>}
             {set && isJapanSet(set.id) && (
               <p className="tiny dim" style={{ marginTop: 6 }}>
@@ -88,7 +130,7 @@ export default function SetDetail() {
               text={filter === 'owned' ? 'Touche le + sur une carte pour l\'ajouter à ta collection.' : 'Il ne te manque plus aucune carte de cette extension.'}
             />
           ) : (
-            <CardsView cards={shown} mode={mode} caption="number" />
+            <CardsView cards={shown} mode={mode} caption="number" values={prices?.values} />
           )}
         </>
       )}

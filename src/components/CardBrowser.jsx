@@ -6,6 +6,7 @@ import { getLocalizedSetName } from '../utils/setNames';
 import { setIdOf, sortCards, useSets } from '../lib/tcg';
 import { useWallet } from '../lib/prices';
 import { useCardMatcher } from '../lib/cardSearch';
+import { isCustomSet } from '../lib/extraCards';
 import { CardsView } from './cards';
 import { Empty, Pills, SearchField, ViewToggle, plural, usePersistedState } from './ui';
 
@@ -24,8 +25,9 @@ const MINE = [
 /**
  * Cartes d'un autre collectionneur, avec recherche (nom, numéro, extension), filtre par extension
  * et par ce que je possède moi-même, et tri par extension, nom ou valeur Cardmarket.
+ * `onPickSet(setId)` : choisir une extension ouvre sa page au lieu de filtrer la liste.
  */
-export default function CardBrowser({ cards }) {
+export default function CardBrowser({ cards, onPickSet }) {
   const { owned } = useCollection();
   const { lang } = useLang();
   const { sets } = useSets();
@@ -52,6 +54,9 @@ export default function CardBrowser({ cards }) {
       .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, setMeta, lang]);
+
+  // Les cartes perso n'ont pas d'extension à ouvrir : elles restent un simple filtre.
+  const pickSet = (id) => (onPickSet && id !== 'all' && !isCustomSet(id) ? onPickSet(id) : setSetFilter(id));
 
   const matches = useCardMatcher(query);
   const shown = useMemo(() => {
@@ -81,7 +86,7 @@ export default function CardBrowser({ cards }) {
     <>
       <div className="stack" style={{ gap: 10, marginBottom: 14 }}>
         <SearchField value={query} onChange={setQuery} placeholder="Nom (français ou anglais), numéro, extension" />
-        <select className="input" value={setFilter} onChange={(e) => setSetFilter(e.target.value)} aria-label="Extension">
+        <select className="input" value={setFilter} onChange={(e) => pickSet(e.target.value)} aria-label="Extension">
           <option value="all">Toutes les extensions ({cards.length})</option>
           {setOptions.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.count})</option>)}
         </select>

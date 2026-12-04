@@ -120,7 +120,7 @@ export default function Community() {
 }
 
 // ─── Profil d'un collectionneur ──────────────────────────────────────────────
-function OwnedCards({ collection }) {
+function OwnedCards({ collection, onPickSet }) {
   const [state, setState] = useState({ loading: true, cards: [], failed: [] });
   const ids = useMemo(() => Object.keys(collection.owned || {}), [collection.owned]);
 
@@ -140,7 +140,7 @@ function OwnedCards({ collection }) {
   return (
     <>
       {state.failed.length > 0 && <p className="tiny dim" style={{ marginBottom: 10 }}>Certaines extensions n'ont pas pu être chargées.</p>}
-      <CardBrowser cards={state.cards} />
+      <CardBrowser cards={state.cards} onPickSet={onPickSet} />
     </>
   );
 }
@@ -173,6 +173,7 @@ function Lists({ lists }) {
 
 export function PublicProfile() {
   const { username } = useParams();
+  const navigate = useNavigate();
   const { profile: me } = useProfile();
   const { owned } = useCollection();
   const [state, setState] = useState({ loading: true, profile: null, error: null });
@@ -199,6 +200,8 @@ export function PublicProfile() {
     return () => { alive = false; };
   }, [profile]);
   const collection = profile?.collection || {};
+  // Sa progression dans une extension ; sans objet s'il ne montre pas sa collection.
+  const openSet = profile?.settings.collection ? (setId) => navigate(`/community/${profile.username}/extension/${setId}`) : undefined;
   // En vitrine : les cartes choisies par le collectionneur, sinon ses favoris.
   const hasShowcase = profile?.showcase.length > 0;
   const favorites = collection.favorites || [];
@@ -226,7 +229,7 @@ export function PublicProfile() {
       {profile && (
         <>
           <ProfileHeader
-            profile={profile} followers={followers}
+            profile={profile} followers={followers} onFavoriteSet={openSet}
             action={(
               <>
                 <FollowButton profile={profile} onChange={(follow) => setFollowers((n) => (n ?? 0) + (follow ? 1 : -1))} />
@@ -251,7 +254,7 @@ export function PublicProfile() {
               {tabs.length > 1
                 ? <div style={{ marginBottom: 14 }}><Segmented options={tabs} value={active} onChange={setTab} /></div>
                 : <h2 className="h2" style={{ marginBottom: 12 }}>{tabs[0].label}</h2>}
-              {active === 'collection' && <OwnedCards collection={collection} />}
+              {active === 'collection' && <OwnedCards collection={collection} onPickSet={openSet} />}
               {active === 'lists' && <Lists lists={collection.lists} />}
               {active === 'favorites' && <CardBrowser cards={favorites} />}
             </section>

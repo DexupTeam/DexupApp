@@ -91,7 +91,7 @@ function CardTile({ card, caption, onRemove, dim, value, list }) {
             <span className="clamp1">{value !== undefined ? priceLabel(value) : card.set?.label || card.set?.name}</span>
           </>
         ) : (
-          <span className="clamp1">{cardLabel(card)}</span>
+          <span className="clamp1">{cardLabel(card)}{value != null ? ` · ${formatEuro(value)}` : ''}</span>
         )}
       </div>
     </div>

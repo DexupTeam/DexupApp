@@ -82,6 +82,9 @@ export function ShareButton({ profile }) {
   );
 }
 
+/** Lien de la progression d'un collectionneur dans une extension. */
+export const sharedSetUrl = (profile, setId) => `${profileUrl(profile)}/extension/${setId}`;
+
 /** Partage de ma progression dans une extension ; sans profil public, explique quoi faire. */
 export function ShareSetButton({ setId, setName }) {
   const navigate = useNavigate();
@@ -91,7 +94,7 @@ export function ShareSetButton({ setId, setName }) {
   if (profile?.isPublic && profile.settings.collection) {
     return (
       <ShareLinkButton
-        url={`${profileUrl(profile)}/extension/${setId}`} label="Partager ma progression"
+        url={sharedSetUrl(profile, setId)} label="Partager ma progression"
         title={`${setName} · ${profile.displayName}`}
         text={`Où j'en suis dans « ${setName} » sur Dexup`}
       />
@@ -146,7 +149,7 @@ export function FollowButton({ profile, onChange }) {
 }
 
 /** L'extension préférée du collectionneur : logo et nom, ouvre l'extension. */
-function FavoriteSet({ setId }) {
+function FavoriteSet({ setId, onOpen }) {
   const navigate = useNavigate();
   const { sets } = useSets();
   const { lang } = useLang();
@@ -154,7 +157,7 @@ function FavoriteSet({ setId }) {
   if (!set) return null;
   const logo = set.images?.logo ?? (set.code ? null : setLogoUrl(set.id));
   return (
-    <button className="fav-set" onClick={() => navigate(`/sets/${set.id}`)}>
+    <button className="fav-set" onClick={() => (onOpen ? onOpen(set.id) : navigate(`/sets/${set.id}`))}>
       <span className="tiny dim">Set préféré</span>
       {logo ? <img src={logo} alt="" loading="lazy" /> : <b className="tiny" style={{ fontFamily: 'var(--mono)' }}>{set.code}</b>}
       <b className="small clamp1">{getLocalizedSetName(set.name, lang)}</b>
@@ -238,7 +241,7 @@ export function SocialLinks({ settings }) {
   });
 }
 
-export function ProfileHeader({ profile, action, followers, children }) {
+export function ProfileHeader({ profile, action, followers, children, onFavoriteSet }) {
   const [showFollowers, setShowFollowers] = useState(false);
   return (
     <div className="profile-head">
@@ -264,7 +267,7 @@ export function ProfileHeader({ profile, action, followers, children }) {
         )}
         {profileStats(profile).map((s) => <span key={s} className="tag">{s}</span>)}
         {!profile.isPublic && <span className="tag tag-gold">Profil privé</span>}
-        {profile.settings?.favoriteSet && <FavoriteSet setId={profile.settings.favoriteSet} />}
+        {profile.settings?.favoriteSet && <FavoriteSet setId={profile.settings.favoriteSet} onOpen={onFavoriteSet} />}
       </div>
       {children && <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>{children}</div>}
       {showFollowers && <FollowersSheet profile={profile} total={followers} onClose={() => setShowFollowers(false)} />}

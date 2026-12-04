@@ -12,7 +12,7 @@ import { loadSetCards, useSets } from '../lib/tcg';
 import { renameId } from '../lib/renamedSets';
 import { useCardName } from '../lib/cardNames';
 import { CardPlaceholder, OWNERSHIP_FILTERS, cardLabel, filterByOwnership } from '../components/cards';
-import { Avatar } from '../components/profile';
+import { Avatar, ShareLinkButton, sharedSetUrl } from '../components/profile';
 import Logo from '../components/Logo';
 import { Empty, Loading, Page, Progress, Segmented, Sheet, TopBar, pct, plural } from '../components/ui';
 
@@ -91,7 +91,15 @@ export default function SharedSet() {
 
   return (
     <Page>
-      <TopBar title={title} back={collection ? `/community/${username}` : undefined} />
+      <TopBar title={title} back={collection ? `/community/${username}` : undefined}>
+        {owned && cards.length > 0 && (
+          <ShareLinkButton
+            url={sharedSetUrl(profile, setId)} label="Partager cette progression"
+            title={`${title} · ${profile.displayName}`}
+            text={`La progression de ${profile.displayName} dans « ${title} » sur Dexup`}
+          />
+        )}
+      </TopBar>
 
       {loading && <Loading label="Chargement des cartes…" />}
       {error && (
