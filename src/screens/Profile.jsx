@@ -9,10 +9,11 @@ import { forgetLocalUser, pushAllToRemote } from '../utils/persist';
 import { signOut, supabase } from '../utils/supabase';
 import { cardSnapshot, DEFAULT_SETTINGS, getFollowerCount, USERNAME_RE } from '../lib/community';
 import { AVATAR, BANNER, cardImage, croppedFromFile } from '../lib/photos';
-import { formatEuro, loadCardsByIds, useSets } from '../lib/tcg';
+import { formatEuro, loadCardsByIds, useSets, setLogo } from '../lib/tcg';
 import { useWallet } from '../lib/prices';
 import { useCardMatcher } from '../lib/cardSearch';
 import { getLocalizedSetName } from '../utils/setNames';
+import Select from '../components/Select';
 import { Avatar, ProfileHeader, SHOWCASE_MAX, ShareButton, Showcase, SocialLinks } from '../components/profile';
 import Sortable from '../components/Sortable';
 import { SOCIALS, parseHandle } from '../lib/socials';
@@ -183,17 +184,16 @@ function EditProfileSheet({ profile, onClose }) {
           <textarea className="input" rows={3} maxLength={200} value={form.bio} onChange={(e) => set('bio', e.target.value)} placeholder="Ce que tu collectionnes, ce que tu recherches…" style={{ resize: 'vertical', paddingTop: 10 }} />
           <span className="tiny dim" style={{ textAlign: 'right' }}>{form.bio.length} / 200</span>
         </label>
-        <label className="stack" style={{ gap: 6 }}>
+        <div className="stack" style={{ gap: 6 }}>
           <span className="label" style={{ margin: 0 }}>Set préféré</span>
-          <select className="input" value={favoriteSet} onChange={(e) => setFavoriteSet(e.target.value)}>
-            <option value="">— Aucun —</option>
-            {series.map(([name, list]) => (
-              <optgroup key={name} label={name}>
-                {list.map((set) => <option key={set.id} value={set.id}>{getLocalizedSetName(set.name, lang)}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+          <Select
+            label="Set préféré" value={favoriteSet} onChange={setFavoriteSet}
+            options={[
+              { value: '', label: 'Aucun' },
+              ...series.flatMap(([name, list]) => list.map((s) => ({ value: s.id, label: getLocalizedSetName(s.name, lang), group: name, logo: setLogo(s), code: s.code }))),
+            ]}
+          />
+        </div>
         <div className="stack" style={{ gap: 10 }}>
           <span className="label" style={{ margin: 0 }}>Réseaux sociaux</span>
           {SOCIALS.map((s) => (

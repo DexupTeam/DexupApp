@@ -4,6 +4,7 @@ import { useCollection } from '../store/collection';
 import { newCustomCard } from '../lib/extraCards';
 import { photoFromFile } from '../lib/photos';
 import { Sheet } from './ui';
+import Select from './Select';
 
 const LANGS = [['', '—'], ['FR', 'Français'], ['EN', 'Anglais'], ['JP', 'Japonais'], ['ZH', 'Chinois'], ['KO', 'Coréen'], ['DE', 'Allemand'], ['ES', 'Espagnol'], ['IT', 'Italien']];
 
@@ -69,12 +70,10 @@ export default function CustomCardSheet({ onClose, onAdded }) {
             <span className="label" style={{ margin: 0 }}>Numéro</span>
             <input className="input" value={form.number} onChange={set('number')} placeholder="Ex : CBB3C 004" />
           </label>
-          <label className="stack" style={{ gap: 6, width: 130 }}>
+          <div className="stack" style={{ gap: 6, width: 130 }}>
             <span className="label" style={{ margin: 0 }}>Langue</span>
-            <select className="input" value={form.lang} onChange={set('lang')}>
-              {LANGS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+            <Select label="Langue" value={form.lang} onChange={(lang) => set('lang')({ target: { value: lang } })} options={LANGS.map(([value, label]) => ({ value, label }))} />
+          </div>
         </div>
         <label className="stack" style={{ gap: 6 }}>
           <span className="label" style={{ margin: 0 }}>Prix en €</span>

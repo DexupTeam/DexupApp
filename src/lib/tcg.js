@@ -13,6 +13,8 @@ export const setIdOf = (cardId) => {
 };
 
 export const setLogoUrl = (setId) => `https://images.pokemontcg.io/${setId}/logo.png`;
+/** Logo d'une extension : le sien, sinon celui de l'API (les extensions à code n'en ont pas chez elle). */
+export const setLogo = (set) => set?.images?.logo ?? (!set || set.code ? null : setLogoUrl(set.id));
 
 export const isGraded = (v) => !!v && typeof v === 'object' && v.graded === true;
 

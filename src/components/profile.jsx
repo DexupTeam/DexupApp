@@ -6,7 +6,7 @@ import { useCollection } from '../store/collection';
 import { useProfile } from '../store/profile';
 import { useLang } from '../utils/LanguageContext.jsx';
 import { getLocalizedSetName } from '../utils/setNames';
-import { formatEuro, setLogoUrl, useSets } from '../lib/tcg';
+import { formatEuro, setLogo, useSets } from '../lib/tcg';
 import { cardImage } from '../lib/photos';
 import { isTeam } from '../data/team';
 import { CardPlaceholder } from './cards';
@@ -155,7 +155,7 @@ function FavoriteSet({ setId, onOpen }) {
   const { lang } = useLang();
   const set = sets.find((s) => s.id === setId);
   if (!set) return null;
-  const logo = set.images?.logo ?? (set.code ? null : setLogoUrl(set.id));
+  const logo = setLogo(set);
   return (
     <button className="fav-set" onClick={() => (onOpen ? onOpen(set.id) : navigate(`/sets/${set.id}`))}>
       <span className="tiny dim">Set préféré</span>

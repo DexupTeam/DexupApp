@@ -17,6 +17,7 @@ export function usePersistedState(key, initial) {
 export const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 const SHEET_EXIT_MS = 170;
+const openSheets = []; // dans l'ordre d'ouverture : Échap ne ferme que la dernière
 
 // `instant` : déjà ouverte à l'écran (passage d'une carte à l'autre) — pas d'animation d'entrée.
 export function Sheet({ title, onClose: onClosed, children, footer, tall, dialog, level = 0, instant }) {
@@ -33,9 +34,13 @@ export function Sheet({ title, onClose: onClosed, children, footer, tall, dialog
   }, [closing]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && openSheets.at(-1) === onClose) onClose(); };
+    openSheets.push(onClose);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      openSheets.splice(openSheets.indexOf(onClose), 1);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [onClose]);
 
   return createPortal(

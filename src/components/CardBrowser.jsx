@@ -3,11 +3,12 @@ import { SearchX } from './icons';
 import { useCollection } from '../store/collection';
 import { useLang } from '../utils/LanguageContext.jsx';
 import { getLocalizedSetName } from '../utils/setNames';
-import { setIdOf, sortCards, useSets } from '../lib/tcg';
+import { setIdOf, setLogo, sortCards, useSets } from '../lib/tcg';
 import { useWallet } from '../lib/prices';
 import { useCardMatcher } from '../lib/cardSearch';
 import { isCustomSet } from '../lib/extraCards';
 import { CardsView } from './cards';
+import Select from './Select';
 import { Empty, Pills, SearchField, ViewToggle, plural, usePersistedState } from './ui';
 
 const SORTS = [
@@ -86,14 +87,17 @@ export default function CardBrowser({ cards, onPickSet }) {
     <>
       <div className="stack" style={{ gap: 10, marginBottom: 14 }}>
         <SearchField value={query} onChange={setQuery} placeholder="Nom (français ou anglais), numéro, extension" />
-        <select className="input" value={setFilter} onChange={(e) => pickSet(e.target.value)} aria-label="Extension">
-          <option value="all">Toutes les extensions ({cards.length})</option>
-          {setOptions.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.count})</option>)}
-        </select>
+        <Select
+          label="Extension" value={setFilter} onChange={pickSet}
+          options={[
+            { value: 'all', label: 'Toutes les extensions', count: cards.length },
+            ...setOptions.map((s) => ({ value: s.id, label: s.name, count: s.count, logo: setLogo(setMeta[s.id]), code: setMeta[s.id]?.code })),
+          ]}
+        />
         <div className="row" style={{ gap: 8 }}>
-          <select className="input grow" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Trier par" style={{ minWidth: 0 }}>
-            {SORTS.map((s) => <option key={s.value} value={s.value}>Trier par : {s.label.toLowerCase()}</option>)}
-          </select>
+          <div className="grow" style={{ minWidth: 0 }}>
+            <Select label="Trier par" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.value, label: `Trier par : ${s.label.toLowerCase()}` }))} />
+          </div>
           <ViewToggle mode={mode} onChange={setMode} />
         </div>
         <Pills value={mine} onChange={setMine} options={MINE} />

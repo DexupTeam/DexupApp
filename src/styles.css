@@ -229,6 +229,19 @@ b { font-weight: 600; }
   background: var(--surface); border: 1px solid var(--line); outline: none; font-size: 16px;
 }
 .input:focus { border-color: var(--ink); }
+/* Liste de choix (components/Select.jsx) : champ fermé, puis lignes dans une feuille. */
+.select { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.select:focus { border-color: var(--line); }
+.select:hover, .select:focus-visible { border-color: var(--ink); }
+.opt-list { display: flex; flex-direction: column; gap: 6px; }
+.opt-group { margin: 12px 0 2px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 12px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.opt:hover { border-color: var(--ink-3); }
+.opt.is-on { border-color: var(--ink); }
+.opt-mark { width: 62px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--ink-3); overflow: hidden; }
+.opt-mark img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.opt-count { flex-shrink: 0; font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+.opt-check { width: 18px; flex-shrink: 0; display: flex; color: var(--signal); }
 .label { display: block; font-family: var(--dot); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); margin-bottom: 8px; }
 /* Sous-titres dans la typo du logo (Doto, en points) */
 .dot-label { font-family: var(--dot) !important; font-weight: 800 !important; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
