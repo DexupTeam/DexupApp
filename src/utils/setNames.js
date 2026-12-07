@@ -3,6 +3,7 @@
 // scripts/update-set-names.mjs) : une nouvelle extension est traduite sans intervention.
 // La table ci-dessous complète ces noms et sert d'alias pour la recherche.
 import OFFICIAL_EN_TO_FR from '../data/setNamesFr.json';
+import ENGLISH_EXTRA_SETS from '../data/englishExtraSets.json';
 
 
 const SET_FR_TO_EN = {
@@ -141,6 +142,8 @@ const SET_FR_TO_EN = {
   'rubis et saphir': 'ruby & sapphire',
 
   // Promos Black Star
+  'promos méga-évolution': 'mep black star promos',
+  'promos mep': 'mep black star promos',
   'promos black star écarlate et violet': 'scarlet & violet black star promos',
   'promos ecarlate et violet': 'scarlet & violet black star promos',
   'promos épée et bouclier': 'swsh black star promos',
@@ -258,6 +261,12 @@ for (const [fr, en] of Object.entries(SET_FR_TO_EN)) {
 for (const [en, fr] of Object.entries(OFFICIAL_EN_TO_FR)) {
   _EN_TO_FR[en] = fr;
   SET_FR_TO_EN[fr.toLowerCase()] ??= en;
+}
+// Extensions anglaises hors API (promos Méga-Évolution…) : nom français choisi dans scripts/update-english-extra-sets.mjs.
+for (const s of ENGLISH_EXTRA_SETS) {
+  if (!s.nameFr || OFFICIAL_EN_TO_FR[s.name.toLowerCase()]) continue;
+  _EN_TO_FR[s.name.toLowerCase()] = s.nameFr;
+  SET_FR_TO_EN[s.nameFr.toLowerCase()] ??= s.name.toLowerCase();
 }
 
 /**

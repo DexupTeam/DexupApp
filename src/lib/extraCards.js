@@ -3,10 +3,13 @@
 //     nom, attaques et prix ; numéro et image d'après CardCorpus (CC BY 4.0) quand il connaît la carte ;
 //   - extensions japonaises, d'après CardCorpus (scripts/update-japan-sets.mjs) : cartes, numéros,
 //     images, et prix Cardmarket relié par l'identifiant produit ;
+//   - extensions anglaises que l'API ne publie pas (promos Méga-Évolution…), d'après CardCorpus
+//     (scripts/update-english-extra-sets.mjs), comme les japonaises ;
 //   - cartes perso, saisies par le collectionneur (nom, extension, numéro, sa photo).
 // Elles ont la même forme que les cartes de l'API, pour passer partout dans l'app.
 import CHINA_SETS from '../data/chinaSets.json';
 import JAPAN_SETS from '../data/japanSets.json';
+import ENGLISH_EXTRA_SETS from '../data/englishExtraSets.json';
 
 export const CHINA_SERIES = 'Exclusivités Chine';
 export const JAPAN_SERIES = 'Japon';
@@ -14,11 +17,12 @@ export const CUSTOM_SET_ID = 'custom';
 
 export const isChinaSet = (setId) => /^cn\d+$/.test(setId);
 export const isJapanSet = (setId) => /^ja_\w+$/.test(setId);
-/** Région d'une extension hors API : 'cn', 'ja', ou null pour les extensions anglaises. */
-export const setRegion = (setId) => (isChinaSet(setId) ? 'cn' : isJapanSet(setId) ? 'ja' : null);
+export const isEnglishExtraSet = (setId) => /^en_\w+$/.test(setId);
+/** Région d'une extension hors API : 'cn', 'ja', 'en' (anglaise absente de l'API), ou null pour celles de l'API. */
+export const setRegion = (setId) => (isChinaSet(setId) ? 'cn' : isJapanSet(setId) ? 'ja' : isEnglishExtraSet(setId) ? 'en' : null);
 export const isCustomSet = (setId) => setId === CUSTOM_SET_ID;
 /** Carte sans fiche dans l'API (pas de détail à télécharger, prix fourni autrement). */
-export const isExtraCard = (cardId) => /^(cn\d+|ja_\w+|custom)-/.test(cardId);
+export const isExtraCard = (cardId) => /^(cn\d+|ja_\w+|en_\w+|custom)-/.test(cardId);
 
 export const cardmarketProductUrl = (idProduct) => `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${idProduct}`;
 
@@ -51,10 +55,25 @@ export const japanSets = JAPAN_SETS.map((s) => ({
   images: s.logo ? { logo: cardcorpusImage(s.logo, 480) } : {},
   region: 'ja',
 }));
-const extraSetById = new Map([...chinaSets, ...japanSets].map((s) => [s.id, s]));
+/**
+ * Extensions anglaises hors API, au format de l'API, rangées avec les autres extensions anglaises
+ * (pas de champ `region` : elles restent dans l'onglet « Toutes » des extensions).
+ */
+export const englishExtraSets = ENGLISH_EXTRA_SETS.map((s) => ({
+  id: s.id,
+  code: s.code,
+  ptcgoCode: s.code,
+  name: s.name,
+  series: s.series,
+  total: s.total,
+  printedTotal: s.printedTotal,
+  releaseDate: s.releaseDate,
+  images: s.logo ? { logo: cardcorpusImage(s.logo, 480) } : {},
+}));
+const extraSetById = new Map([...chinaSets, ...japanSets, ...englishExtraSets].map((s) => [s.id, s]));
 
 const extraCache = new Map();
-/** Cartes d'une extension chinoise ou japonaise (fichier statique du site, mis à jour chaque semaine). */
+/** Cartes d'une extension hors API (chinoise, japonaise ou anglaise) (fichier statique du site, mis à jour chaque semaine). */
 export function loadRegionCards(setId) {
   if (!extraCache.has(setId)) {
     const set = extraSetById.get(setId);

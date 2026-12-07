@@ -48,10 +48,13 @@ jobs:
       - name: Extensions japonaises
         run: node scripts/update-japan-sets.mjs
 
+      - name: Extensions anglaises hors API (promos Méga-Évolution…)
+        run: node scripts/update-english-extra-sets.mjs
+
 
       - name: Pousser les changements
         run: |
-          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json public/extra
+          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json src/data/englishExtraSets.json public/extra
           if git diff --cached --quiet; then
             echo "Rien de nouveau."
             exit 0

@@ -6,7 +6,7 @@ import { useLang } from '../utils/LanguageContext.jsx';
 import { getLocalizedSetName } from '../utils/setNames';
 import { formatEuro, loadSetCards, useSets } from '../lib/tcg';
 import { useWallet } from '../lib/prices';
-import { CARDCORPUS_URL, CHINA_SERIES, isJapanSet } from '../lib/extraCards';
+import { CARDCORPUS_URL, CHINA_SERIES, isEnglishExtraSet, isJapanSet } from '../lib/extraCards';
 import { CardsView, OWNERSHIP_FILTERS, filterByOwnership } from '../components/cards';
 import { ShareSetButton } from '../components/profile';
 import { Empty, Loading, Page, Progress, Segmented, StarButton, TopBar, ViewToggle, pct, plural, usePersistedState } from '../components/ui';
@@ -108,6 +108,13 @@ export default function SetDetail() {
                 Édition japonaise. Cartes, numéros et images :{' '}
                 <a href={CARDCORPUS_URL} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>CardCorpus</a> (CC BY 4.0) ;
                 prix Cardmarket de la version japonaise.
+              </p>
+            )}
+            {set && isEnglishExtraSet(set.id) && (
+              <p className="tiny dim" style={{ marginTop: 6 }}>
+                Extension absente de notre source habituelle. Cartes, numéros et images :{' '}
+                <a href={CARDCORPUS_URL} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>CardCorpus</a> (CC BY 4.0) ;
+                prix Cardmarket, mis à jour chaque semaine.
               </p>
             )}
             {set?.series === CHINA_SERIES && (

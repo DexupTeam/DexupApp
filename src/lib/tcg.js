@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { pokemonApiUrl } from '../utils/api';
 import { getApiCache, setApiCache, CARDS_TTL } from '../utils/sharedCache';
-import { chinaSets, getCustomCards, isCustomSet, isExtraCard, japanSets, loadRegionCards, setRegion } from './extraCards';
+import { chinaSets, englishExtraSets, getCustomCards, isCustomSet, isExtraCard, japanSets, loadRegionCards, setRegion } from './extraCards';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -48,12 +48,15 @@ export function loadSets() {
     setsPromise = (async () => {
       // Relue chaque jour : une nouvelle extension apparaît le lendemain de son ajout à l'API.
       // Les extensions chinoises et japonaises (hors API) viennent après toutes les autres.
+      // Les extensions anglaises absentes de l'API (promos Méga-Évolution…) se rangent parmi les autres, par date.
+      const withExtra = (api) => [...api, ...englishExtraSets.filter((e) => !api.some((s) => s.id === e.id))]
+        .sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
       const cached = await getApiCache('sets:en', DAY);
-      if (cached) return [...cached, ...chinaSets, ...japanSets];
+      if (cached) return [...withExtra(cached), ...chinaSets, ...japanSets];
       const json = await getJson(pokemonApiUrl('/sets', { orderBy: '-releaseDate', pageSize: API_MAX_PAGE }));
       const sets = json.data || [];
       await setApiCache('sets:en', sets);
-      return [...sets, ...chinaSets, ...japanSets];
+      return [...withExtra(sets), ...chinaSets, ...japanSets];
     })().catch((e) => { setsPromise = null; throw e; });
   }
   return setsPromise;
