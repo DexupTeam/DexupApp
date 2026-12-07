@@ -51,10 +51,13 @@ jobs:
       - name: Extensions anglaises hors API (promos Méga-Évolution…)
         run: node scripts/update-english-extra-sets.mjs
 
+      - name: Produit Cardmarket de chaque carte (corrige les liens de TCGdex)
+        run: node scripts/update-cardmarket-ids.mjs
+
 
       - name: Pousser les changements
         run: |
-          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json src/data/englishExtraSets.json public/extra
+          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json src/data/englishExtraSets.json public/extra public/cardmarket
           if git diff --cached --quiet; then
             echo "Rien de nouveau."
             exit 0

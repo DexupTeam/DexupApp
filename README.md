@@ -299,6 +299,7 @@ create policy "shared_write"
 L'API Pokémon TCG ne fournit plus de prix exploitables (rien pour les sets sortis depuis fin 2025, valeurs figées à juillet 2026 pour les autres). Les prix viennent donc de TCGdex, qui republie Cardmarket chaque jour.
 
 - TCGdex utilise ses propres identifiants (`sv03.5-001` pour `sv3pt5-1`) : `src/lib/prices.js` relie les sets par leur nom, puis les cartes par leur numéro. La correspondance est gardée 30 jours.
+- TCGdex relie parfois une carte au mauvais produit Cardmarket (Palkia 19 de Call of Legends pointe vers Palkia SL8, et inversement). `scripts/update-cardmarket-ids.mjs` publie chaque semaine le bon produit de chaque carte d'après CardCorpus (`public/cardmarket/`) ; quand TCGdex en cote un autre, l'app prend le prix du bon produit (dernier relevé de l'historique des prix) et le lien Cardmarket ouvre sa page.
 - TCGdex répond une carte à la fois : seuls les prix des cartes possédées sont chargés, en arrière-plan, et gardés dans la base locale.
 - Fiche carte : prix de moins de 24 h. Valeur de la collection : chaque prix est redemandé quand il a plus de 7 jours.
 - Les versions reverse / holo ne sont pas distinguées : une carte compte au prix de sa version normale.

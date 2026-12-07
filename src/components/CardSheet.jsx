@@ -34,8 +34,9 @@ const LANGUAGES = [
 const cardmarketSearch = (name) => `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`;
 /** Lien Cardmarket d'une carte : sur les offres de la langue choisie quand c'est possible. */
 function cardmarketLink({ name, language, idProduct, apiUrl }) {
-  if (language?.cm && idProduct) return `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${idProduct}&language=${language.cm}`;
   if (language && !language.cm) return cardmarketSearch(name);
+  // Produit connu (vérifié avec CardCorpus) : sa page, plus sûre que le lien de l'API des cartes.
+  if (idProduct) return `https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${idProduct}${language?.cm ? `&language=${language.cm}` : ''}`;
   // Sans fiche Cardmarket connue, on renvoie vers une recherche du nom de la carte.
   return apiUrl ?? cardmarketSearch(name);
 }
@@ -451,7 +452,7 @@ function CardSheetInner({ card, list, dir }) {
           <button className="btn btn-ghost btn-block" onClick={() => openUrl(linkFor(language))}>
             {language?.cm && price?.idProduct
               ? `Offres en ${language.label.toLowerCase()} sur Cardmarket`
-              : c.cardmarket?.url && !language ? 'Voir sur Cardmarket' : 'Chercher sur Cardmarket'} <ExternalLink size={16} />
+              : (price?.idProduct || c.cardmarket?.url) && !language ? 'Voir sur Cardmarket' : 'Chercher sur Cardmarket'} <ExternalLink size={16} />
           </button>
         </div>
       </Sheet>

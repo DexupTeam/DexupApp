@@ -160,6 +160,29 @@ export function frenchSetNames(setId) {
   });
 }
 
+// ─── Produit Cardmarket d'après CardCorpus ───────────────────────────────────
+// TCGdex relie parfois une carte au mauvais produit Cardmarket (Palkia 19 de Call of Legends pointe vers
+// Palkia SL8, et inversement) : prix et lien faux. scripts/update-cardmarket-ids.mjs publie chaque
+// semaine le bon produit de chaque carte (public/cardmarket/<set>.json, { id: [idProduct, centimes] }).
+const cmIdPromises = {};
+function loadCardmarketIds(setId) {
+  cmIdPromises[setId] ||= cachedJson(`cm:ids:${setId}`, 7 * DAY, async () => (await getJson(`/cardmarket/${setId}.json`)) ?? { cards: {} })
+    .catch(() => { delete cmIdPromises[setId]; return null; });
+  return cmIdPromises[setId];
+}
+
+/** Prix du bon produit quand TCGdex en donne un autre : dernier relevé de l'historique, sinon celui de la semaine. */
+async function correctedPrice([idProduct, cents], updated) {
+  let trend = cents == null ? null : cents / 100;
+  let at = updated;
+  try {
+    const { loadHistory } = await import('./priceHistory'); // import différé : priceHistory dépend de ce module
+    const last = (await loadHistory([idProduct]))[idProduct]?.at(-1);
+    if (last) { trend = last.v; at = new Date(last.t).toISOString(); }
+  } catch (_) { /* hors ligne : prix de la semaine */ }
+  return { trend, idProduct, updated: at, corrected: true };
+}
+
 // ─── Prix : un seul enregistrement local { identifiant de carte → prix } ─────
 let store = null;
 let storePromise = null;
@@ -187,10 +210,21 @@ function fetchPrice(cardId) {
   inFlight[cardId] ||= (async () => {
     const extra = isExtraCard(cardId);
     const id = extra ? null : await dexCardId(cardId);
-    const cm = extra ? await extraPrice(cardId) : id ? (await getJson(`${DEX}/cards/${id}`))?.pricing?.cardmarket : null;
-    const entry = cm
-      ? { trend: cm.trend, avg30: cm.avg30, avg7: cm.avg7, avg: cm.avg, low: cm.low, holoTrend: cm['trend-holo'], idProduct: cm.idProduct, updated: cm.updated, at: Date.now() }
-      : { none: true, at: Date.now() }; // carte inconnue de TCGdex ou sans cotation : redemandée après RETRY_AGE
+    const [cm, ids] = await Promise.all([
+      extra ? extraPrice(cardId) : id ? getJson(`${DEX}/cards/${id}`).then((d) => d?.pricing?.cardmarket) : null,
+      extra ? null : loadCardmarketIds(setIdOf(cardId)),
+    ]);
+    const known = ids?.cards?.[cardId];
+    let entry;
+    if (known && known[0] !== cm?.idProduct) {
+      // TCGdex ne cote pas la carte, ou cote un autre produit : ses moyennes ne valent rien pour celle-ci.
+      const fix = await correctedPrice(known, ids.updated);
+      entry = fix.trend > 0 ? { ...fix, v: PRICE_VERSION, at: Date.now() } : { none: true, idProduct: known[0], v: PRICE_VERSION, at: Date.now() };
+    } else {
+      entry = cm
+        ? { trend: cm.trend, avg30: cm.avg30, avg7: cm.avg7, avg: cm.avg, low: cm.low, holoTrend: cm['trend-holo'], idProduct: cm.idProduct, updated: cm.updated, v: PRICE_VERSION, at: Date.now() }
+        : { none: true, v: PRICE_VERSION, at: Date.now() }; // carte inconnue de TCGdex ou sans cotation : redemandée après RETRY_AGE
+    }
     (await loadStore())[cardId] = entry;
     scheduleSave();
     return entry;
@@ -198,7 +232,9 @@ function fetchPrice(cardId) {
   return inFlight[cardId];
 }
 
-const isFresh = (entry, maxAge) => !!entry && Date.now() - entry.at < (entry.none ? Math.min(maxAge, RETRY_AGE) : maxAge);
+// Version 2 : produit Cardmarket vérifié avec CardCorpus ; les prix relevés avant sont redemandés.
+const PRICE_VERSION = 2;
+const isFresh = (entry, maxAge) => !!entry && entry.v === PRICE_VERSION && Date.now() - entry.at < (entry.none ? Math.min(maxAge, RETRY_AGE) : maxAge);
 
 /** Prix d'une carte, redemandé à la source s'il a plus de `maxAge`. Renvoie null si rien n'est disponible. */
 export async function getPrice(cardId, maxAge = CARD_PRICE_MAX_AGE) {
