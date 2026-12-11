@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Ellipsis, Layers, Pencil, Plus, Star, Trash2, Trophy } from '../components/icons';
 import { useCollection } from '../store/collection';
 import { PRODUCTS } from '../data/products';
-import { isGraded } from '../lib/tcg';
+import { isGraded, loadCardsByIds } from '../lib/tcg';
+import { fold, useCardMatcher } from '../lib/cardSearch';
+import { useLang } from '../utils/LanguageContext.jsx';
+import { getLocalizedSetName } from '../utils/setNames';
 import { CardsView } from '../components/cards';
 import { PokeBall } from '../components/PokeBall';
 import { ListEditorSheet } from '../components/sheets';
-import { Confirm, Empty, Page, Pills, Progress, Segmented, Sheet, StarButton, Tappable, TopBar, plural, usePersistedState } from '../components/ui';
+import { Confirm, Empty, Loading, Page, Pills, Progress, SearchField, Segmented, Sheet, StarButton, Tappable, TopBar, plural, usePersistedState } from '../components/ui';
 import { ProductRow, ProductSheet } from './Products';
 
 function ListsTab() {
@@ -148,19 +151,130 @@ function FavoritesTab() {
   );
 }
 
+/**
+ * Recherche dans tout le classeur : cartes possédées, cartes des listes et favoris (nom français ou
+ * anglais, numéro, extension, nom de liste), plus les listes, extensions et produits dont le nom correspond.
+ */
+function BinderSearch({ query }) {
+  const navigate = useNavigate();
+  const { owned, customCards, lists, favCards, favSets, favProducts, toggleFavSet } = useCollection();
+  const { lang } = useLang();
+  const matches = useCardMatcher(query);
+  const [product, setProduct] = useState(null);
+
+  // Les cartes possédées ne sont qu'une liste d'identifiants : leurs données se chargent à la première recherche.
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadCardsByIds(Object.keys(owned)).then(({ map }) => alive && setLoaded(map));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Chaque carte une fois, avec les listes où elle se trouve (pour chercher aussi par nom de liste).
+  const pool = useMemo(() => {
+    const all = {};
+    const inLists = {};
+    for (const list of Object.values(lists)) {
+      for (const card of Object.values(list.cards || {})) {
+        all[card.id] ||= card;
+        (inLists[card.id] ||= []).push(list.name);
+      }
+    }
+    for (const card of Object.values(favCards)) all[card.id] ||= card;
+    for (const [id, card] of Object.entries(loaded || {})) all[id] = card;
+    for (const [id, card] of Object.entries(customCards)) if (owned[id]) all[id] = card;
+    return Object.values(all).map((card) => ({ card, inLists: inLists[card.id] || [] }));
+  }, [lists, favCards, loaded, customCards, owned]);
+
+  const q = fold(query);
+  const setTexts = (set) => [set?.name, getLocalizedSetName(set?.name, lang), set?.label, set?.code].filter(Boolean);
+  const cards = pool
+    .filter(({ card, inLists }) => matches(card, [...setTexts(card.set), ...inLists]))
+    .map(({ card }) => card)
+    .sort((a, b) => !owned[a.id] - !owned[b.id] || a.name.localeCompare(b.name));
+  const foundLists = Object.values(lists).filter((l) => fold(l.name).includes(q));
+  const foundSets = Object.values(favSets).filter((s) => setTexts(s).some((t) => fold(t).includes(q)));
+  const foundProducts = Object.values(favProducts)
+    .map((p) => PRODUCTS.find((x) => x.id === p.id) ?? p)
+    .filter((p) => [p.name, p.nameFr, p.setName].some((t) => fold(t).includes(q)));
+  const searchingOwned = !loaded && Object.keys(owned).length > 0;
+
+  if (!cards.length && !foundLists.length && !foundSets.length && !foundProducts.length) {
+    return searchingOwned ? <Loading /> : <Empty title="Rien trouvé dans ton classeur" text="Essaie un autre nom, un numéro ou une extension." />;
+  }
+
+  return (
+    <>
+      {foundLists.length > 0 && (
+        <section className="section" style={{ marginTop: 0 }}>
+          <div className="section-head"><h2 className="h2">Listes</h2></div>
+          <div className="stack">
+            {foundLists.map((list) => (
+              <Tappable key={list.id} onClick={() => navigate(`/binder/list/${list.id}`)}>
+                <PokeBall id={list.icon} size={36} />
+                <div className="grow"><b className="clamp1">{list.name}</b><p className="small muted">{plural(Object.keys(list.cards || {}).length, 'carte')}</p></div>
+                <ChevronRight size={18} color="var(--ink-3)" />
+              </Tappable>
+            ))}
+          </div>
+        </section>
+      )}
+      {cards.length > 0 && (
+        <section className="section" style={foundLists.length ? undefined : { marginTop: 0 }}>
+          <div className="section-head"><h2 className="h2">Cartes</h2><span className="small muted">{plural(cards.length, 'carte')}{searchingOwned ? ' · recherche dans ta collection…' : ''}</span></div>
+          <CardsView cards={cards} caption="name" />
+        </section>
+      )}
+      {foundSets.length > 0 && (
+        <section className="section">
+          <div className="section-head"><h2 className="h2">Extensions favorites</h2></div>
+          <div className="stack">
+            {foundSets.map((s) => (
+              <Tappable key={s.id} onClick={() => navigate(`/sets/${s.id}`)}>
+                <div className="thumb-box"><img src={s.images?.logo} alt="" loading="lazy" /></div>
+                <div className="grow"><b className="clamp1">{getLocalizedSetName(s.name, lang)}</b><p className="small muted clamp1">{s.series} · {s.total} cartes</p></div>
+                <StarButton on onClick={() => toggleFavSet(s)} />
+              </Tappable>
+            ))}
+          </div>
+        </section>
+      )}
+      {foundProducts.length > 0 && (
+        <section className="section">
+          <div className="section-head"><h2 className="h2">Produits favoris</h2></div>
+          <div className="stack">{foundProducts.map((p) => <ProductRow key={p.id} product={p} onOpen={setProduct} />)}</div>
+        </section>
+      )}
+      {product && <ProductSheet product={product} onClose={() => setProduct(null)} />}
+    </>
+  );
+}
+
 export default function Binder() {
   // Toujours ouvert sur les listes (l'onglet n'est pas mémorisé d'une visite à l'autre).
   const [tab, setTab] = useState('lists');
+  const [query, setQuery] = useState('');
+  const searching = query.trim().length > 0;
   return (
     <Page>
       <TopBar title="Classeur" />
-      <div style={{ marginBottom: 18 }}>
-        <Segmented
-          value={tab} onChange={setTab}
-          options={[{ value: 'lists', label: 'Listes' }, { value: 'favs', label: 'Favoris' }]}
-        />
+      <div style={{ marginBottom: 12 }}>
+        <SearchField value={query} onChange={setQuery} placeholder="Chercher une carte, une liste, une extension…" />
       </div>
-      <div key={tab} className="view-swap">{tab === 'lists' ? <ListsTab /> : <FavoritesTab />}</div>
+      {searching ? (
+        <div className="view-swap"><BinderSearch query={query} /></div>
+      ) : (
+        <>
+          <div style={{ marginBottom: 18 }}>
+            <Segmented
+              value={tab} onChange={setTab}
+              options={[{ value: 'lists', label: 'Listes' }, { value: 'favs', label: 'Favoris' }]}
+            />
+          </div>
+          <div key={tab} className="view-swap">{tab === 'lists' ? <ListsTab /> : <FavoritesTab />}</div>
+        </>
+      )}
     </Page>
   );
 }

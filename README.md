@@ -81,6 +81,7 @@ En ligne : [app.dexup.fr](https://app.dexup.fr) · Organisation : [DexupTeam](ht
 - Chaque liste a son icône : Poké, Super, Hyper, Master, Honor, Soin, Sombre ou Chrono Ball
 - Renommer, changer l'icône, retirer des cartes, supprimer — depuis le menu « ⋯ »
 - **Favoris** : cartes, extensions et produits
+- **Recherche dans le classeur** : un champ en haut cherche dans les cartes possédées, celles des listes et les favoris (nom français ou anglais, numéro, extension, nom de liste), ainsi que dans les listes, extensions et produits favoris
 
 ### Produits
 
