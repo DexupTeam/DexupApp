@@ -103,7 +103,13 @@ export default function SetDetail() {
               ? <SetPrice cards={cards} owned={owned} wallet={prices} />
               : cards.length > 0 && <button className="link" style={{ marginTop: 12 }} onClick={() => setPriceFor(setId)}>Voir le prix du set</button>}
             {set && <p className="tiny dim" style={{ marginTop: 10 }}>{set.series} · {(set.code || set.id).toUpperCase()} · sortie le {set.releaseDate}</p>}
-            {set && isJapanSet(set.id) && (
+            {set && isJapanSet(set.id) && set.source === 'cardmarket' && (
+              <p className="tiny dim" style={{ marginTop: 6 }}>
+                Édition japonaise toute récente : cartes et prix d'après le catalogue Cardmarket, en attendant
+                les numéros et les images de CardCorpus (repris automatiquement dès leur publication).
+              </p>
+            )}
+            {set && isJapanSet(set.id) && set.source !== 'cardmarket' && (
               <p className="tiny dim" style={{ marginTop: 6 }}>
                 Édition japonaise. Cartes, numéros et images :{' '}
                 <a href={CARDCORPUS_URL} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>CardCorpus</a> (CC BY 4.0) ;

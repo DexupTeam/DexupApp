@@ -8,22 +8,34 @@
 //
 // Les images restent hébergées chez CardCorpus : on n'en garde que l'identifiant.
 // Lancé chaque semaine par .github/workflows/refresh-data.yml.
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { download, robustPrice } from './cardmarket.mjs';
 import { catalogSets, englishName, front, json, pool, shortNumber } from './cardcorpus.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const SETS_OUT = new URL('src/data/japanSets.json', ROOT);
 const CARDS_DIR = new URL('public/extra/ja/', ROOT);
+const ALIASES_OUT = new URL('src/data/cardAliases.json', ROOT);
+
+// Extensions japonaises que CardCorpus n'a pas encore publiées : en attendant, on les prend dans le
+// catalogue Cardmarket (nom, attaques et prix des cartes, ni numéro ni image, comme les chinoises).
+// Dès que CardCorpus publie une extension du même nom, sa version remplace celle-ci, et les cartes
+// déjà enregistrées sont reprises sous leur nouvel identifiant (src/data/cardAliases.json).
+// Pour en ajouter une : son idExpansion Cardmarket (celui de ses produits scellés).
+const CARDMARKET_ONLY = [
+  { idExpansion: 6932, name: 'Aura Seeker', code: 'M7', era: 'Mega Evolution', releaseDate: '2026/11/27' },
+];
+const norm = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // « japanese/30th-celebration » → « ja_30th_celebration » ; le tiret sépare l'extension du numéro
 // dans nos identifiants de carte, il n'apparaît donc ni dans l'un ni dans l'autre.
 const setKey = (id) => `ja_${id.replace(/^japanese\//, '').replace(/-/g, '_')}`;
 const cardKey = (num) => num.replace(/[-\s/]/g, '_');
 
-const [ja, { priceGuides, createdAt }] = await Promise.all([
+const [ja, { priceGuides, createdAt }, { products: singles }] = await Promise.all([
   catalogSets('japanese'),
   download('priceGuide/price_guide_6.json'),
+  download('productList/products_singles_6.json'),
 ]);
 const guides = new Map(priceGuides.map((g) => [g.idProduct, g]));
 
@@ -33,9 +45,17 @@ const loaded = await pool(ja, 8, async (meta) => {
 });
 
 await mkdir(CARDS_DIR, { recursive: true });
+// Cartes des extensions de secours publiées la semaine dernière (idProduct → identifiant), avant de tout réécrire.
+const previousFallback = new Map();
+for (const f of CARDMARKET_ONLY) {
+  const file = new URL(`${setKey(`japanese/${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)}.json`, CARDS_DIR);
+  const old = await readFile(file, 'utf8').then(JSON.parse).catch(() => null);
+  for (const c of old?.cards ?? []) if (c.idProduct && /-cm\d+$/.test(c.id)) previousFallback.set(c.idProduct, c.id);
+}
 for (const old of await readdir(CARDS_DIR)) await rm(new URL(old, CARDS_DIR));
 
 const out = [];
+const ccCards = new Map(); // nom normalisé → cartes, pour reconnaître une extension de secours publiée
 let imaged = 0;
 let priced = 0;
 for (const { meta, set, market } of loaded) {
@@ -71,7 +91,42 @@ for (const { meta, set, market } of loaded) {
     logo: meta.logo ?? null,
     releaseDate: (meta.released?.date ?? '1996-01-01').replace(/-/g, '/'),
   });
+  ccCards.set(norm(englishName(meta)), cards);
 }
+
+// Extensions de secours (Cardmarket), tant que CardCorpus ne les a pas.
+const aliases = JSON.parse(await readFile(ALIASES_OUT, 'utf8').catch(() => '{}'));
+for (const f of CARDMARKET_ONLY) {
+  const published = ccCards.get(norm(f.name));
+  if (published) {
+    // CardCorpus l'a publiée : les cartes enregistrées sous l'identifiant Cardmarket passent au sien.
+    for (const c of published) if (c.idProduct && previousFallback.has(c.idProduct)) aliases[previousFallback.get(c.idProduct)] = c.id;
+    console.log(`${f.name} : publiée par CardCorpus, la version Cardmarket n'est plus utilisée.`);
+    continue;
+  }
+  const id = setKey(`japanese/${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+  const cards = singles.filter((p) => p.idExpansion === f.idExpansion).map((p) => {
+    const price = robustPrice(guides.get(p.idProduct));
+    if (price !== null) priced++;
+    // « Victreebel [Acid Trap | Leaf Drain] » : le Pokémon, puis ses attaques (pour distinguer les cartes).
+    const [, name, detail] = p.name.match(/^(.*?)\s*(?:\[(.*)\])?$/);
+    return {
+      id: `${id}-cm${p.idProduct}`,
+      name,
+      detail: detail ?? null,
+      number: '',
+      rarity: null,
+      image: null,
+      idProduct: p.idProduct,
+      price: price === null ? null : Math.round(price * 100) / 100,
+    };
+  }).sort((a, b) => a.idProduct - b.idProduct);
+  if (!cards.length) { console.warn(`${f.name} : aucune carte chez Cardmarket (idExpansion ${f.idExpansion}).`); continue; }
+  await writeFile(new URL(`${id}.json`, CARDS_DIR), JSON.stringify({ updated: createdAt.slice(0, 10), cards }));
+  out.push({ id, code: f.code, name: f.name, era: f.era, total: cards.length, printedTotal: cards.length, logo: null, releaseDate: f.releaseDate, source: 'cardmarket' });
+}
+await writeFile(ALIASES_OUT, `${JSON.stringify(aliases, null, 1)}\n`);
+
 out.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || a.name.localeCompare(b.name));
 await writeFile(SETS_OUT, `${JSON.stringify(out, null, 1)}\n`);
 const total = out.reduce((n, s) => n + s.total, 0);

@@ -57,7 +57,7 @@ jobs:
 
       - name: Pousser les changements
         run: |
-          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json src/data/englishExtraSets.json public/extra public/cardmarket
+          git add src/data/setNamesFr.json src/data/productsAuto.json src/data/productPrices.json src/data/productImages.json src/data/chinaSets.json src/data/japanSets.json src/data/cardAliases.json src/data/englishExtraSets.json public/extra public/cardmarket
           if git diff --cached --quiet; then
             echo "Rien de nouveau."
             exit 0

@@ -54,6 +54,7 @@ export const japanSets = JAPAN_SETS.map((s) => ({
   releaseDate: s.releaseDate,
   images: s.logo ? { logo: cardcorpusImage(s.logo, 480) } : {},
   region: 'ja',
+  source: s.source ?? 'cardcorpus', // « cardmarket » : pas encore chez CardCorpus, ni numéros ni images
 }));
 /**
  * Extensions anglaises hors API, au format de l'API, rangées avec les autres extensions anglaises

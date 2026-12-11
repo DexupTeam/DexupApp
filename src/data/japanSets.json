@@ -1,5 +1,16 @@
 [
  {
+  "id": "ja_aura_seeker",
+  "code": "M7",
+  "name": "Aura Seeker",
+  "era": "Mega Evolution",
+  "total": 114,
+  "printedTotal": 114,
+  "logo": null,
+  "releaseDate": "2026/11/27",
+  "source": "cardmarket"
+ },
+ {
   "id": "ja_30th_celebration",
   "code": "M6a",
   "name": "30th Celebration",
