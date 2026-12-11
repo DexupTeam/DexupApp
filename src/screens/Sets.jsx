@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchX, WifiOff } from '../components/icons';
 import { useCollection } from '../store/collection';
 import { useLang } from '../utils/LanguageContext.jsx';
 import { filterSets, getLocalizedSetName, resolveSetQuery } from '../utils/setNames';
 import { ownedCountBySet, useSets } from '../lib/tcg';
+import { formatReleaseDate, loadReleases, untilRelease, upcomingSets } from '../lib/releases';
 
 // Logo de l'extension, ou son code quand elle n'en a pas (extensions chinoises).
 function SetLogo({ set }) {
@@ -13,6 +14,39 @@ function SetLogo({ set }) {
     : <b style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)' }}>{set.code || set.id.toUpperCase()}</b>;
 }
 const setCode = (s) => (s.code || s.id).toUpperCase();
+
+/** Extensions annoncées (calendrier PokéCardex), pas encore sorties : sans cartes, juste la date. */
+function useUpcomingSets(sets) {
+  const [releases, setReleases] = useState([]);
+  useEffect(() => { loadReleases().then(setReleases).catch(() => {}); }, []);
+  return useMemo(() => {
+    const known = new Set(sets.flatMap((s) => [s.code, s.ptcgoCode]).filter(Boolean).map((c) => c.toUpperCase()));
+    return upcomingSets(releases, known);
+  }, [releases, sets]);
+}
+
+function Upcoming({ sets }) {
+  if (!sets.length) return null;
+  return (
+    <section style={{ marginBottom: 18 }}>
+      <div className="section-head"><h2 className="h2">Bientôt</h2></div>
+      <div className="stack">
+        {sets.map((s) => (
+          <div key={`${s.date}-${s.name}`} className="list-row upcoming-row">
+            <div className="thumb-box"><b style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)' }}>{s.code ?? '?'}</b></div>
+            <div className="grow">
+              <div className="row" style={{ gap: 6 }}>
+                <b className="clamp1">{s.name}</b>
+                <span className="tag">Bientôt</span>
+              </div>
+              <p className="tiny muted clamp1">Sortie le {formatReleaseDate(s.date)} · {untilRelease(s.date)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 import {
   Empty, Loading, Page, Pills, Progress, SearchField, StarButton, Tappable, TopBar, ViewToggle,
   pct, usePersistedState,
@@ -51,6 +85,9 @@ export default function Sets() {
   }, [sets, query, scope, counts, favSets]);
 
   const open = (s) => navigate(`/sets/${s.id}`);
+  const upcoming = useUpcomingSets(sets);
+  // Dans « Toutes » les extensions internationales annoncées, dans « Japon » les japonaises.
+  const upcomingHere = query.trim() ? [] : upcoming.filter((u) => (scope === 'all' && u.region === 'intl') || (scope === 'japan' && u.region === 'ja'));
 
   return (
     <Page>
@@ -85,6 +122,8 @@ export default function Sets() {
           text={scope === 'favs' ? "Touche l'étoile d'une extension pour la retrouver ici." : scope === 'started' ? 'Tu n\'as encore entamé aucune extension.' : 'Essaie un autre nom ou un code de set.'}
         />
       )}
+
+      {!loading && !error && <Upcoming sets={upcomingHere} />}
 
       <div key={mode} className="view-swap">
       {mode === 'list' ? (

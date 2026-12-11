@@ -90,7 +90,9 @@ export function loadRegionCards(setId) {
         detail: c.detail ?? null,
         rarity: c.rarity ?? null,
         set: { id: setId, name: set?.name ?? setId, series: set?.series, code: set?.code, releaseDate: set?.releaseDate },
-        images: c.image ? { small: cardcorpusImage(c.image, 480), large: cardcorpusImage(c.image, 960) } : {},
+        // Image CardCorpus (identifiant) ou, pour une extension pas encore chez CardCorpus, adresse complète (PokéCardex).
+        images: !c.image ? {} : /^https:/.test(c.image) ? { small: c.image, large: c.image }
+          : { small: cardcorpusImage(c.image, 480), large: cardcorpusImage(c.image, 960) },
         ...(c.idProduct ? { cardmarket: { url: cardmarketProductUrl(c.idProduct) } } : {}),
         marketPrice: c.price == null ? null : { trend: c.price, updated, idProduct: c.idProduct },
         extra: region,

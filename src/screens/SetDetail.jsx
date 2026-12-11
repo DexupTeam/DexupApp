@@ -105,8 +105,9 @@ export default function SetDetail() {
             {set && <p className="tiny dim" style={{ marginTop: 10 }}>{set.series} · {(set.code || set.id).toUpperCase()} · sortie le {set.releaseDate}</p>}
             {set && isJapanSet(set.id) && set.source === 'cardmarket' && (
               <p className="tiny dim" style={{ marginTop: 6 }}>
-                Édition japonaise toute récente : cartes et prix d'après le catalogue Cardmarket, en attendant
-                les numéros et les images de CardCorpus (repris automatiquement dès leur publication).
+                Édition japonaise toute récente : cartes et prix d'après le catalogue Cardmarket, numéros et images
+                d'après <a href="https://www.pokecardex.com" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>PokéCardex</a> quand
+                ils sont connus, en attendant CardCorpus (repris automatiquement dès sa publication).
               </p>
             )}
             {set && isJapanSet(set.id) && set.source !== 'cardmarket' && (

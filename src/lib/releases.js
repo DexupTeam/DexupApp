@@ -3,7 +3,7 @@
 import { getCachedRaw, setCached } from '../utils/cache';
 import { API_ORIGIN } from './origin';
 
-const KEY = 'releases';
+const KEY = 'releases-v2'; // v2 : les extensions (internationales, japonaises) sont marquées
 const MAX_AGE = 6 * 60 * 60 * 1000; // le calendrier bouge peu : 6 h
 export const RELEASES_SOURCE = 'pokecardex.com';
 
@@ -33,12 +33,15 @@ export function parseReleases(ics) {
     if (!start) continue;
     const date = `${start[1]}-${start[2]}-${start[3]}`;
     const japanese = /japon/i.test(field('CATEGORIES'));
+    // « Sorties internationales » / « Sorties japonaises » : une extension, « Poings Fluides (FLO) ».
+    const isSet = /internationale|japonaise/i.test(field('CATEGORIES'));
     // La description liste un produit par ligne ; pour le Japon, elle commence par le nom de la catégorie.
     const lines = field('DESCRIPTION').split('\n').map((l) => l.trim()).filter(Boolean)
       .filter((l) => !/^sorties? /i.test(l));
     const items = (lines.length ? lines : [field('SUMMARY').replace(/^Japon — /, '')])
       .map(splitFlags)
-      .map((item) => (japanese ? { ...item, langs: ['JP'] } : item));
+      .map((item) => (japanese ? { ...item, langs: ['JP'] } : item))
+      .map((item) => (isSet ? { ...item, set: true } : item));
     (byDate[date] ||= []).push(...items);
   }
   return Object.entries(byDate)
@@ -64,6 +67,34 @@ export async function loadReleases() {
 
 const today = () => new Date().toISOString().slice(0, 10);
 export const isUpcoming = (release) => release.date >= today();
+
+/**
+ * Extensions annoncées mais pas encore sorties : [{ date, name, code, region: 'ja' | 'intl' }], les plus
+ * proches d'abord. `known` : codes des extensions déjà dans l'app (une extension publiée avant sa date
+ * officielle n'apparaît pas deux fois).
+ */
+export function upcomingSets(releases, known = new Set()) {
+  const out = [];
+  for (const { date, items } of releases) {
+    if (date <= today()) continue;
+    for (const item of items) {
+      if (!item.set) continue;
+      const m = item.name.match(/^(.*?)\s*\(([^)]+)\)$/);
+      const code = m?.[2] ?? null;
+      if (code && known.has(code.toUpperCase())) continue;
+      out.push({ date, name: m?.[1] ?? item.name, code, region: item.langs.includes('JP') ? 'ja' : 'intl' });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** « dans 57 jours », « demain », « dans 3 mois ». */
+export function untilRelease(date) {
+  const days = Math.round((new Date(`${date}T12:00:00`) - new Date()) / 86_400_000);
+  if (days <= 1) return 'demain';
+  if (days < 60) return `dans ${days} jours`;
+  return `dans ${Math.round(days / 30)} mois`;
+}
 
 export function formatReleaseDate(date) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });

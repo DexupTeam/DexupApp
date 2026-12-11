@@ -23,9 +23,52 @@ const ALIASES_OUT = new URL('src/data/cardAliases.json', ROOT);
 // déjà enregistrées sont reprises sous leur nouvel identifiant (src/data/cardAliases.json).
 // Pour en ajouter une : son idExpansion Cardmarket (celui de ses produits scellés).
 const CARDMARKET_ONLY = [
-  { idExpansion: 6932, name: 'Aura Seeker', code: 'M7', era: 'Mega Evolution', releaseDate: '2026/11/27' },
+  { idExpansion: 6932, name: 'Aura Seeker', code: 'M7', era: 'Mega Evolution', releaseDate: '2026/11/27', pokecardex: 'M7' },
 ];
 const norm = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// Numéros et images d'une extension de secours d'après PokéCardex (pokecardex.com, liste publique de la
+// série et ses scans), en attendant CardCorpus. Les cartes Cardmarket sont en anglais, PokéCardex en
+// français : on les relie par le Pokémon (table FR ↔ EN de PokeAPI), dans l'ordre des numéros.
+const fold = (s) => (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/^(mega|méga)[- ]/i, '').replace(/\s+(ex|z ex)$/i, '').replace(/[^a-z0-9]+/g, ' ').trim();
+let enToFr = null;
+async function pokemonEnToFr() {
+  if (enToFr) return enToFr;
+  const query = '{ fr: pokemonspeciesname(where: {language_id: {_eq: 5}}, limit: 1500) { name pokemon_species_id } '
+    + 'en: pokemonspeciesname(where: {language_id: {_eq: 9}}, limit: 1500) { name pokemon_species_id } }';
+  const res = await fetch('https://graphql.pokeapi.co/v1beta2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+  const { data } = await res.json();
+  const fr = new Map(data.fr.map((n) => [n.pokemon_species_id, n.name]));
+  enToFr = new Map(data.en.filter((n) => fr.has(n.pokemon_species_id)).map((n) => [fold(n.name), fold(fr.get(n.pokemon_species_id))]));
+  return enToFr;
+}
+async function pokecardexSeries(code) {
+  const res = await fetch(`https://www.pokecardex.com/series/jp/${code}`, { headers: { 'User-Agent': 'Dexup/1.0 (set list)' } });
+  if (!res.ok) throw new Error(`PokéCardex ${code} : HTTP ${res.status}`);
+  const html = (await res.text()).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, '&');
+  return [...html.matchAll(/\/carte\/jp\/\d+">(\d+)\/\d+ ?([^<]*)<\/a>/g)].map(([, number, name]) => ({ number, name: name.trim() }));
+}
+/** Ajoute numéro et image PokéCardex aux cartes Cardmarket d'une extension, quand le Pokémon correspond. */
+async function addPokecardex(cards, code) {
+  try {
+    const [list, names] = await Promise.all([pokecardexSeries(code), pokemonEnToFr()]);
+    const byName = new Map();
+    for (const c of list) if (c.name) (byName.get(fold(c.name)) ?? byName.set(fold(c.name), []).get(fold(c.name))).push(c);
+    let linked = 0;
+    for (const card of cards) {
+      const en = fold(card.name);
+      const slot = byName.get(names.get(en) ?? en)?.shift(); // même Pokémon : dans l'ordre (carte normale, puis rares)
+      if (!slot) continue;
+      card.number = slot.number;
+      card.image = `https://pokecardex-scans.b-cdn.net/sets_jp/${code}/${parseInt(slot.number, 10)}.jpg?class=md`;
+      linked++;
+    }
+    console.log(`PokéCardex ${code} : ${linked} cartes sur ${cards.length} avec numéro et image.`);
+  } catch (e) {
+    console.warn(`PokéCardex ${code} indisponible (${e.message}) : cartes sans numéro ni image.`);
+  }
+}
 
 // « japanese/30th-celebration » → « ja_30th_celebration » ; le tiret sépare l'extension du numéro
 // dans nos identifiants de carte, il n'apparaît donc ni dans l'un ni dans l'autre.
@@ -121,6 +164,7 @@ for (const f of CARDMARKET_ONLY) {
       price: price === null ? null : Math.round(price * 100) / 100,
     };
   }).sort((a, b) => a.idProduct - b.idProduct);
+  if (f.pokecardex) await addPokecardex(cards, f.pokecardex);
   if (!cards.length) { console.warn(`${f.name} : aucune carte chez Cardmarket (idExpansion ${f.idExpansion}).`); continue; }
   await writeFile(new URL(`${id}.json`, CARDS_DIR), JSON.stringify({ updated: createdAt.slice(0, 10), cards }));
   out.push({ id, code: f.code, name: f.name, era: f.era, total: cards.length, printedTotal: cards.length, logo: null, releaseDate: f.releaseDate, source: 'cardmarket' });
