@@ -5,6 +5,13 @@
 [functions]
   node_bundler = "esbuild"
 
+# Adresses sans « # » (/community/paul, /admin…) : toute page inconnue sert l'app. Les fichiers
+# existants (assets, /scan, /extra…) et les fonctions /.netlify/functions passent avant.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

@@ -1,5 +1,5 @@
 // Progression d'un collectionneur dans une extension, partagée par lien :
-// #/community/<pseudo>/extension/<code>. Lecture seule, d'après l'instantané public de son profil,
+// /community/<pseudo>/extension/<code>. Lecture seule, d'après l'instantané public de son profil,
 // et lisible sans compte (App affiche alors cette page seule, sans le reste de l'app).
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -94,7 +94,7 @@ export default function SharedSet() {
       <TopBar
         title={title} back={collection ? `/community/${username}` : undefined}
         // Visiteur sans compte : pas de menu, le logo ramène à l'accueil.
-        lead={collection ? null : <a className="icon-btn" href="#/" aria-label="Accueil Dexup" title="Accueil"><Logo size={24} /></a>}
+        lead={collection ? null : <a className="icon-btn" href="/" aria-label="Accueil Dexup" title="Accueil"><Logo size={24} /></a>}
       >
         {owned && cards.length > 0 && (
           <ShareLinkButton
@@ -155,7 +155,7 @@ export default function SharedSet() {
           <p className="row" style={{ justifyContent: 'center', gap: 8, marginBottom: 6 }}><Logo size={22} /><b>Dexup</b></p>
           <p className="small muted" style={{ marginBottom: 12 }}>Suis ta propre collection Pokémon et partage où tu en es.</p>
           {/* Un vrai lien : le changement d'adresse fait apparaître l'écran de connexion. */}
-          <a className="btn btn-dark" href="#/" style={{ textDecoration: 'none' }}>Créer mon classeur</a>
+          <a className="btn btn-dark" href="/" style={{ textDecoration: 'none' }}>Créer mon classeur</a>
         </div>
       )}
       {zoom && <Zoom card={zoom} onClose={() => setZoom(null)} />}

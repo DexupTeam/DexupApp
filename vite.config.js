@@ -120,6 +120,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
+        // Adresses sans « # » : toute page s'ouvre sur l'app, sauf les fonctions Netlify.
+        navigateFallbackDenylist: [/^\/\.netlify\//],
         // Le scanner (modèles, OpenCV, moteur WebAssembly, index : ≈ 100 Mo) n'est pas préchargé pour
         // tout le monde : il se télécharge à la première ouverture du scanner, puis reste en cache.
         globIgnores: ['**/og.png', '**/scan/**', '**/assets/worker-*.js', '**/assets/opencv-*.js', '**/assets/ort-*.wasm'],

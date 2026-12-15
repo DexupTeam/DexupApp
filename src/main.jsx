@@ -8,6 +8,18 @@ import { installImageFallback } from './lib/imageFallback';
 
 installImageFallback();
 
+// Anciens liens (app.dexup.fr/#/community/…) : l'app a d'abord routé par « # ». On les ramène à
+// l'adresse sans dièse avant que le routeur ne démarre. Les liens d'authentification Supabase
+// (#access_token=…, #error=…) ne commencent pas par « #/ » et restent intacts.
+const migrateHashLink = () => {
+  if (!window.location.hash.startsWith('#/')) return false;
+  window.history.replaceState(null, '', window.location.hash.slice(1));
+  return true;
+};
+migrateHashLink();
+// Un ancien lien collé dans un onglet déjà ouvert ne recharge pas la page : on le suit aussi.
+window.addEventListener('hashchange', () => { if (migrateHashLink()) window.location.reload(); });
+
 // Sur mobile, le clavier réduit la zone visible sans redimensionner la page : on l'expose au CSS.
 const viewport = window.visualViewport;
 if (viewport) {

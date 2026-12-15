@@ -143,7 +143,7 @@ function UserDetail({ id, onClose, onChanged }) {
           <div className="stack" style={{ gap: 8 }}>
             {p && (
               <>
-                <a className="btn btn-ghost btn-block" href={`#/community/${p.username}`}>Voir le profil public</a>
+                <a className="btn btn-ghost btn-block" href={`/community/${p.username}`}>Voir le profil public</a>
                 <button className="btn btn-soft btn-block" disabled={busy} onClick={() => act(() => adminSetPublic(id, !p.is_public))}>
                   {p.is_public ? 'Masquer le profil' : 'Rendre le profil public'}
                 </button>

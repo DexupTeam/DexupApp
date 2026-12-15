@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { BookMarked, Home as HomeIcon, LayoutGrid, ScanLine, Search as SearchIcon, Users, ChartLine } from './components/icons';
 import { LanguageProvider } from './utils/LanguageContext.jsx';
 import { syncLocalOwner } from './utils/persist';
@@ -132,12 +132,12 @@ function Shell({ session }) {
 }
 
 // Lien de partage d'une extension : la seule page lisible sans compte.
-const SHARED_LINK = /^#\/community\/[^/?]+\/extension\/[^/?]+\/?(\?.*)?$/;
-const isSharedLink = () => SHARED_LINK.test(window.location.hash);
+const SHARED_LINK = /^\/community\/[^/?]+\/extension\/[^/?]+\/?$/;
+const isSharedLink = () => SHARED_LINK.test(window.location.pathname);
 
 function SharedPage() {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <LanguageProvider>
         <div className="app">
           <main className="main">
@@ -147,7 +147,7 @@ function SharedPage() {
           </main>
         </div>
       </LanguageProvider>
-    </HashRouter>
+    </BrowserRouter>
   );
 }
 
@@ -163,8 +163,8 @@ export default function App() {
 
   useEffect(() => {
     const sync = () => setShared(isSharedLink());
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
 
   useEffect(() => {
@@ -197,7 +197,7 @@ export default function App() {
   }
 
   return (
-    <HashRouter>
+    <BrowserRouter>
       <LanguageProvider>
         <CollectionProvider key={userId}>
           <Splash />
@@ -208,6 +208,6 @@ export default function App() {
           </ProfileProvider>
         </CollectionProvider>
       </LanguageProvider>
-    </HashRouter>
+    </BrowserRouter>
   );
 }

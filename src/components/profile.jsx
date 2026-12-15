@@ -48,7 +48,7 @@ export function profileStats(profile) {
 }
 
 /** Lien public d'un profil (l'app est routée par le « # » de l'adresse). */
-export const profileUrl = (profile) => `${WEB_ORIGIN}/#/community/${profile.username}`;
+export const profileUrl = (profile) => `${WEB_ORIGIN}/community/${profile.username}`;
 
 /** Partage un lien : feuille de partage du téléphone, sinon copie dans le presse-papiers. */
 export function ShareLinkButton({ url, title, text, label }) {
