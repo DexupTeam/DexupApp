@@ -13,6 +13,7 @@ import { Avatar } from './components/profile';
 import Home from './screens/Home';
 import Sets from './screens/Sets';
 import SetDetail from './screens/SetDetail';
+import Admin from './screens/Admin';
 import Search from './screens/Search';
 import Scan from './screens/Scan';
 import Binder from './screens/Binder';
@@ -117,6 +118,7 @@ function Shell({ session }) {
           <Route path="/products" element={<Products />} />
           <Route path="/finance" element={<Finance />} />
           <Route path="/profile" element={<Profile email={session.user?.email} />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/community" element={<Community />} />
           <Route path="/community/:username" element={<PublicProfile />} />
           <Route path="/community/:username/extension/:setId" element={<SharedSet />} />

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CardName } from '../lib/cardNames';
 import { useNavigate } from 'react-router-dom';
-import { Camera, CloudUpload, Eye, ImagePlus, LogOut, Pencil, Sparkles, Trash2, Users } from '../components/icons';
+import { Camera, CloudUpload, Eye, ImagePlus, Lock, LogOut, Pencil, Sparkles, Trash2, Users } from '../components/icons';
 import { useCollection } from '../store/collection';
 import { useProfile } from '../store/profile';
 import { useLang, LANGUAGES } from '../utils/LanguageContext.jsx';
@@ -13,6 +13,7 @@ import { formatEuro, loadCardsByIds, useSets, setLogo } from '../lib/tcg';
 import { useWallet } from '../lib/prices';
 import { useCardMatcher } from '../lib/cardSearch';
 import { getLocalizedSetName } from '../utils/setNames';
+import { useIsAdmin } from '../lib/admin';
 import Select from '../components/Select';
 import { Avatar, ProfileHeader, SHOWCASE_MAX, ShareButton, Showcase, SocialLinks } from '../components/profile';
 import Sortable from '../components/Sortable';
@@ -333,6 +334,8 @@ function ShowcasePicker({ current, onClose }) {
 
 // ─── Réglages (ex « Mon compte ») ────────────────────────────────────────────
 function Settings({ email, guest }) {
+  const navigate = useNavigate();
+  const isAdmin = useIsAdmin();
   const { lang, setLang } = useLang();
   const [sync, setSync] = useState(null); // null | 'busy' | 'ok' | 'err'
 
@@ -362,6 +365,7 @@ function Settings({ email, guest }) {
             {sync === 'busy' ? 'Envoi en cours…' : sync === 'ok' ? 'Données envoyées' : sync === 'err' ? "Échec de l'envoi" : 'Forcer la synchronisation'}
           </button>
         )}
+        {isAdmin && <button className="btn btn-soft btn-block" onClick={() => navigate('/admin')}><Lock size={18} /> Back office</button>}
         <button className="btn btn-danger btn-block" onClick={async () => { await forgetLocalUser(); await signOut(); window.location.reload(); }}>
           <LogOut size={18} /> Se déconnecter
         </button>
