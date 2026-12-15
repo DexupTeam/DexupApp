@@ -7,9 +7,9 @@ async function rpc(name, args) {
   if (!supabase) throw new Error('Back office indisponible hors connexion à Supabase.');
   const { data, error } = await supabase.rpc(name, args);
   if (error) {
-    // 42883 / PGRST202 : le script SQL n'a pas encore été exécuté.
     if (error.code === '42501') throw new Error("Ce compte n'est pas administrateur.");
-    if (error.code === '42883' || error.code === 'PGRST202') throw new Error('Exécute docs/supabase-admin.sql dans Supabase (SQL Editor).');
+    // PGRST202 : la fonction n'existe pas, le script SQL n'a pas été exécuté.
+    if (error.code === 'PGRST202') throw new Error('Exécute docs/supabase-admin.sql dans Supabase (SQL Editor).');
     throw new Error(error.message);
   }
   return data;

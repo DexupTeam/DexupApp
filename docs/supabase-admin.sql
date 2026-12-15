@@ -25,8 +25,10 @@ begin
   if not is_dexup_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
 end $$;
 
+-- ⚠️ pokecollect_data.user_id est du texte (pas un uuid) : toute comparaison passe par ::text.
 -- Nombre de cartes possédées d'un compte (clé owned_cards = un objet {carte: 1 | {gradation}}).
-create or replace function _dexup_owned_count(uid uuid) returns int
+drop function if exists _dexup_owned_count(uuid);
+create or replace function _dexup_owned_count(uid text) returns int
 language plpgsql security definer set search_path = public as $$
 declare v text; n int;
 begin
@@ -59,7 +61,7 @@ begin
                       (select distinct user_id from pokecollect_data where key = 'owned_cards') t),
     'signups',      (select coalesce(jsonb_agg(jsonb_build_object('day', d::date, 'n', n) order by d), '[]')
                       from (select g as d, (select count(*) from auth.users u where u.created_at::date = g::date) as n
-                            from generate_series(current_date - 29, current_date, interval '1 day') g) s)
+                            from generate_series(current_date::timestamp - interval '29 days', current_date::timestamp, interval '1 day') g) s)
   ) into out;
   return out;
 end $$;
@@ -73,8 +75,8 @@ begin
   with base as (
     select u.id, u.email, u.created_at, u.last_sign_in_at, (u.email_confirmed_at is not null) as confirmed,
            p.username, p.display_name, p.is_public,
-           (select max(updated_at) from pokecollect_data d where d.user_id = u.id) as data_at,
-           _dexup_owned_count(u.id) as cards
+           (select max(updated_at) from pokecollect_data d where d.user_id = u.id::text) as data_at,
+           _dexup_owned_count(u.id::text) as cards
     from auth.users u left join pokecollect_profiles p on p.user_id = u.id
     where lower(coalesce(u.email, '')) like pattern or lower(coalesce(p.username, '')) like pattern
        or lower(coalesce(p.display_name, '')) like pattern
@@ -102,11 +104,11 @@ begin
                   'provider', u.raw_app_meta_data->>'provider') from auth.users u where u.id = uid),
     'profile', (select to_jsonb(p) - 'avatar' - 'banner' - 'collection' || jsonb_build_object('has_avatar', p.avatar is not null)
                 from pokecollect_profiles p where p.user_id = uid),
-    'cards',     _dexup_owned_count(uid),
+    'cards',     _dexup_owned_count(uid::text),
     'followers', (select count(*) from pokecollect_follows where followee = uid),
     'following', (select count(*) from pokecollect_follows where follower = uid),
     'data', (select coalesce(jsonb_agg(jsonb_build_object('key', key, 'bytes', length(value), 'updated_at', updated_at) order by key), '[]')
-             from pokecollect_data where user_id = uid)
+             from pokecollect_data where user_id = uid::text)
   ) into out;
   return out;
 end $$;
@@ -125,13 +127,13 @@ language plpgsql security definer set search_path = public, auth as $$
 begin
   perform _dexup_require_admin();
   if exists (select 1 from dexup_admins where user_id = uid) then raise exception 'cannot delete an admin'; end if;
-  delete from pokecollect_data where user_id = uid;
+  delete from pokecollect_data where user_id = uid::text;
   delete from pokecollect_follows where follower = uid or followee = uid;
   delete from pokecollect_profiles where user_id = uid;
   delete from auth.users where id = uid;
 end $$;
 
 revoke all on function is_dexup_admin(), admin_overview(), admin_users(text, int, int, text), admin_user_detail(uuid),
-  admin_set_public(uuid, boolean), admin_delete_user(uuid), _dexup_require_admin(), _dexup_owned_count(uuid) from public, anon;
+  admin_set_public(uuid, boolean), admin_delete_user(uuid), _dexup_require_admin(), _dexup_owned_count(text) from public, anon;
 grant execute on function is_dexup_admin(), admin_overview(), admin_users(text, int, int, text), admin_user_detail(uuid),
   admin_set_public(uuid, boolean), admin_delete_user(uuid) to authenticated;
